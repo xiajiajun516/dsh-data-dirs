@@ -1,0 +1,41 @@
+# Compatibility Policy & Versioning
+
+## 1. Three-Track Decoupled Versioning
+
+| Track | Carrier | Current Value | Upgrade Rules |
+|---|---|---|---|
+| **Wire Protocol Version** | `dsh.dataDirsVersion` in plugin `package.json` | **`1`**, **`2`** | Integer incremented whenever fields, enums, security boundaries, or field semantics change |
+| **Specification Repository Version** | Git tags in `dsh-data-dirs` (SemVer) | **`v1.0.0-rc.1`** | `MAJOR`: breaking repo schema/suite format or removal of an active wire version; `MINOR`: adding a new wire version (keeping old active versions), schemas, examples, or vectors; `PATCH`: editorial corrections & non-behavioral clarifications |
+| **Consumer Supported Versions** | Declared by each consumer tool | e.g., `dsh-config-manager`: `[1, 2]` | A consumer should only advertise support for a wire version after passing all normative conformance cases for that version |
+
+> Do not write this repository's SemVer tag (e.g., `v1.0.0`) into `dsh.dataDirsVersion`.
+
+## 2. Formal Compatibility Policy
+
+1. **Must new consumers support both v1 and v2?** Not strictly mandated for all historical versions, but currently **strongly recommended** because all released external plugins as of 2026-12-25 declare `v1`. Every consumer **must** explicitly declare which `dataDirsVersion` integers it supports and reject unsupported versions with `unsupported-protocol-version` (fail-closed).
+2. **How must a v2 consumer handle v1 declarations?** Strictly under v1 semantics: omitted `dataDirsVersion` defaults to `1`; `root` is illegal in v1 (`root-requires-v2` offline, ignored at runtime); dynamic `env`/`resolve` results do **not** apply v2's `dshHome` physical-containment reclassification.
+3. **May a single plugin declare multiple protocol versions simultaneously?** **No.** A `package.json` `dsh` object carries at most one integer `dataDirsVersion`.
+4. **How do optional fields remain forward-compatible?** Any new field that affects security boundaries, path roots, or collection/exclusion scope **must** increment `dsh.dataDirsVersion` so older consumers fail closed instead of mis-collecting data. Non-security advisory metadata should live in a future RFC-defined extension namespace (e.g., `x-*` or `extensions`), not as arbitrary top-level area keys.
+5. **How are fields deprecated?** Three stages: mark `Deprecated` (keep parsing and vectors) → retain across at least one subsequent `dataDirsVersion` transition window → remove only in a new `dataDirsVersion`. Frozen wire versions never remove fields retroactively.
+6. **When does an old wire version reach End-of-Life (EOL)?** Only after active published plugins no longer depend on it and following a public RFC period, marked EOL in a repository `MAJOR` release. Both **`v1`** and **`v2`** are currently **Active**.
+7. **Is there a minimum consumer version?** The protocol imposes no single tool version; plugins should state the minimum required wire version (for `dsh-config-manager` users, wire `v1` requires `>= 0.15.0` and wire `v2` requires `>= 0.17.0`).
+
+## 3. Unknown Versions & Unknown Fields Policy
+
+| Case | Offline Schema / Validator | Runtime Consumer |
+|---|---|---|
+| Unknown `dsh.dataDirsVersion` (e.g. `3`, `"1"`, `0`) | **MUST reject entire declaration** (`unsupported-protocol-version`) | **MUST reject entire declaration** (fail-closed; never guess) |
+| Invalid structural or security-boundary field (`path`, `root`, `id`, `children`, `allowOutsideHome` missing `id`, unsafe `resolve.from`, invalid/unauthorized `env`) | **MUST report `error`** | **MUST skip affected area** (fail-closed) |
+| Unknown area key (e.g. typo `exculde`) or invalid scope-narrowing field (`backup`, `exclude`, `include`) | **MUST report `error`** (`additionalProperties: false`) | **MUST NOT silently ignore**: must emit structured diagnostics and independently apply built-in sensitive-file filters. Skipping the affected area (fail-closed) is **recommended** for new/strict consumers. *(Legacy compatibility note: `dsh-config-manager` currently preserves its existing v1/v2 warn-and-keep runtime behavior, which carries a known typo fail-open risk tracked separately from this extraction.)* |
+| Invalid display-only field (`label`) | **MUST report `error`** | May warn and fall back to directory basename |
+
+## 4. Deprecated Legacy JSON Schema `$id` Alias
+
+Prior to standalone extraction, the single array schema in `dsh-config-manager` used:
+
+- **Deprecated legacy `$id`**: `https://dsh.deepseek.com/schemas/plugin-data-declaration.schema.json`
+
+That URI is retired because `dsh.deepseek.com` is not controlled by this repository. It is replaced by repository-owned, version-stable HTTPS identity URIs (which are logical identifiers, **not** required to serve raw files directly — fetch schemas from Git tags/releases):
+
+- `https://github.com/xiajiajun516/dsh-data-dirs/schemas/v1/data-dirs.schema.json`
+- `https://github.com/xiajiajun516/dsh-data-dirs/schemas/v1/dsh-object.schema.json`
