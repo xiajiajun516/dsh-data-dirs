@@ -1,0 +1,21 @@
+{
+  "name": "dsh-data-dirs",
+  "version": "1.0.0-rc.1",
+  "private": true,
+  "type": "module",
+  "description": "Independent specification, JSON Schemas, and language-agnostic conformance test suite for the dsh.dataDirs plugin data directory declaration protocol.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xiajiajun516/dsh-data-dirs.git"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "test": "node conformance/run-schema-suite.mjs"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1"
+  }
+}
