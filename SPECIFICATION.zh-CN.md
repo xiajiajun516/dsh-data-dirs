@@ -1,22 +1,20 @@
 # 插件数据目录声明 `dsh.dataDirs`
 
-> **语言 / Language**：中文 | [English](./plugin-data-declaration.en.md)
+> **语言 / Language**：[English（规范性权威）](./SPECIFICATION.md) | **中文（官方同步翻译）**
 >
-> **协议版本：当前支持 `dsh.dataDirsVersion = 1` 与 `2`**。协议版本与 DSH 软件版本独立治理：未写 `dsh.dataDirsVersion` 时默认按 `1` 解释，v1 行为保持不变；`2` 在 v1 基础上新增 `root` 字段（`osHome` / `dshHome`）。未知版本会被宿主与离线校验器明确拒绝（错误码 `unsupported-protocol-version`）。
+> **权威性说明**：本文档是 [`SPECIFICATION.md`](./SPECIFICATION.md)（英文）的官方同步中文翻译。若中英文措辞存在任何歧义或差异，以英文 [`SPECIFICATION.md`](./SPECIFICATION.md)、[`schema/`](./schema/) 与 [`conformance/`](./conformance/) 为准。标注为 **参考实现附注（Informative — DSH Config Manager）** 的段落描述参考实现 [`dsh-config-manager`](https://github.com/xiajiajun516/dsh-config-manager) 的行为，并非对其他工具的强制要求。
 >
-> **状态区分**：本文档严格区分 **Stable（MVP 已稳定支持）**、**Limited（已有实现但存在明确限制）**、**Future（当前版本暂缓，未实现）**，详见第 7 节「能力矩阵」与第 8 节「暂缓能力与未来扩展」。
+> **协议版本：当前支持 `dsh.dataDirsVersion = 1` 与 `2`**。协议版本独立于消费者软件版本与本仓库 SemVer 标签进行治理（见 [`docs/compatibility.md`](./docs/compatibility.md)）：未写 `dsh.dataDirsVersion` 时默认按 `1` 解释，v1 行为保持不变；`2` 在 v1 基础上新增 `root` 字段（`osHome` / `dshHome`）。任何未知版本都会被合规消费者与离线校验器明确拒绝（错误码 `unsupported-protocol-version`）。
 >
-> **主目录外路径说明**：`allowOutsideHome: true` 指向主目录之外的合法非禁区目录时，宿主会为每个声明区域构造栅栏收敛在该目录内的受限文件通道，支持端到端导出、恢复、导入前快照与回滚；系统目录/盘根/主目录上级/符号链接根一律拒绝，跨机恢复若目标机解析路径不同则整块拒绝（0 字节写入）。旧宿主未提供该通道时仍安全跳过并报码，绝不退回主目录。
+> **状态区分**：本文档严格区分 **Stable（稳定规范 / 参考实现已支持）**、**Limited（已有实现但存在明确限制）**、**Future（当前版本暂缓，未实现）**，详见第 7 节「协议特性分层与参考实现能力矩阵」与第 8 节「暂缓能力与未来扩展」。
 >
-> 这篇文档写给**写 `package.json` 的插件作者**：告诉你每个字段怎么填、填错会看到什么、几个字段一起写时谁说了算。
+> **主目录外路径说明**：在 v1 与 v2 中，`package.json` 的 `path` 字段均**严格只接受相对路径**。当 `allowOutsideHome: true` 搭配固定 `id` 且 `env`/`resolve` 解析到主目录之外的合法非禁区目录时，支持该能力的消费者应为每个声明区域构造栅栏收敛在该目录内的受限文件通道，支持导出、恢复与安全校验；系统目录/盘根/主目录上级/符号链接根一律拒绝，跨机恢复若目标机解析路径不同则整块拒绝（0 字节写入）。不支持主目录外通道的消费者必须安全跳过并报码，绝不退回主目录。
+>
+> 这篇文档写给**写 `package.json` 的插件作者**与**工具实现者**：告诉你每个字段怎么填、填错会看到什么、几个字段一起写时谁说了算。
 
 ## 1. 三分钟上手
 
 声明写在插件 `package.json` 的 `dsh.dataDirs` 里，是一个数组，每个元素描述**一个目录或一个文件区域**；同级还支持可选的协议版本字段 `dsh.dataDirsVersion`（当前支持整数 `1` 与 `2`，省略时默认按 `1` 解释）。路径默认相对用户主目录（Windows 的 `C:/Users/你`，macOS 的 `/Users/你`），用 `/` 分隔；v2 可在区域上写 `"root": "dshHome"` 改为相对 DSH 家目录（`$DSH_HOME`，默认通常是 `~/.dsh`）解析。
-
-> **用户自定义数据（issue #179）** 使用同一份 `dsh.dataDirs` 协议与同一个解析/校验器，规则存放在 `$DSH_HOME/dsh-config-manager/custom-data.json` 的 `rules[]` 数组里（多规则版：`{ rules: [{ id, name, dataDirsVersion?, dataDirs }] }`，规则元数据与跨规则约束见 `docs/contracts/custom-data.md`），归属固定为 `customData` 分区；`role` 只作展示，`config` 与 `assets` 都进入该分区，`cache` 与 `backup: 'skip'` 仍不采集。文件/目录同形的语义与插件声明一致。
->
-> **直接写绝对路径（v2）**：顶层区域可以写绝对 `path`，但必须同时写 `allowOutsideHome: true` 与固定 `id`（图形化手选主目录外目录即生成这种规则）；系统禁区/盘根仍被拒绝，运行时仍走受限绝对路径通道与跨机路径校验。这是对「写死绝对路径要额外开关」的落地；子区域不允许直接写绝对路径（请用 `resolve`/`env`）。
 
 下面三个例子都可以整段粘进 `package.json`（JSON 不能写注释，说明都放在代码块外面）。
 
@@ -449,7 +447,7 @@ effectiveBackup = explicitBackup ?? (role === "cache" ? "skip" : "take");
 
 1. **协议版本（`dsh.dataDirsVersion`）**：可选整数，省略等价于 `1`；只接受 `1` 与 `2`，其余值（含非整数）一律按 `unsupported-protocol-version` 拒绝整份声明，避免旧宿主误解释未来版本。`root` 只在 `2` 合法：`1` 里出现 `root` 时运行时按未知键告警并忽略，离线校验器与 `dcm doctor` 报 `root-requires-v2`。
 2. **条目合法性**：元素必须是对象，否则丢弃该条（`not-an-object`）。
-3. **字段类型、未知键与默认值**：离线 Schema 与 `check-plugin-data-declaration.mjs` 对未知键和非法字段严格报 `error`；运行时采取「不丢区域、强制显式告警（绝不静默接受）」策略，忽略未知键与非法可选字段并发出结构化诊断（`declaration.unknown-key` / `declaration.field-ignored`）。缺省值统一为：`role = "config"`、`effectiveBackup = explicitBackup ?? (role === "cache" ? "skip" : "take")`、`allowOutsideHome = false`、`required = false`、`root = parent?.root ?? "osHome"`（顶层默认 `osHome`，子区域随父继承）。结构字段（`path` / `id` / `children` / `allowOutsideHome` 缺 `id` / 非法 `root`）非法一律丢弃对应条目并报码。
+3. **字段类型、未知键与默认值**：离线 Schema 与语义校验器对未知键和非法字段严格报 `error`。运行时消费者**不得静默忽略**未知键或影响收集范围的可选字段（`backup`、`exclude`、`include`），必须产出结构化诊断（`declaration.unknown-key` / `declaration.field-ignored`）并独立执行敏感文件过滤。新/严格消费者推荐在运行时 fail-closed（跳过受影响区域）；遗留 v1/v2 告警保留兼容模式详见 [`docs/compatibility.md`](./docs/compatibility.md)。缺省值统一为：`role = "config"`、`effectiveBackup = explicitBackup ?? (role === "cache" ? "skip" : "take")`、`allowOutsideHome = false`、`required = false`、`root = parent?.root ?? "osHome"`（顶层默认 `osHome`，子区域随父继承）。结构字段（`path` / `id` / `children` / `allowOutsideHome` 缺 `id` / 非法 `root`）非法**必须**丢弃对应条目并报码。
 4. **`id`、`children` 深度与静态冲突校验**：`id` 格式、整份声明树内唯一；`children` 必须是非空数组且嵌套深度 ≤ 5（超限报 `max-depth-exceeded`）；父级静态字面 `exclude` 不得覆盖子区域 `path`（否则报 `child-excluded-by-parent`）；子区域可以省 `id`（父有 `id` 时派生 `<父id>/<相对段>`）。
 5. **`path` 合法性**：空串、绝对路径（`/` 开头或 `X:` / `X:/`）、UNC（`\\server\share` / `//server/share`）、`~`、`.`、`..`、重复分隔符 `//`、以 `/` 结尾、含 NUL ⇒ 丢弃该条（`invalid-path`）。`@$` 开头一律 ⇒ `reserved-prefix` 并丢弃。`path` 基准：顶层区域相对所选 `root`（默认 `osHome`），`children` 中继承父根时相对父区域、显式换根时相对自己的根。
 6. **路径求解与父子联动**：`env`（第一个非空、非同默认值的变量）→ 否则 `resolve`（7 类可读性/键校验通过才用，失败退回）→ 否则 `path`。未自带 `env`/`resolve` 的子区域自动随父重算路径（父不可用时按 `position.parent-unavailable` 丢弃）；自带 `env`/`resolve` 并搬出父目录或跨根的子区域允许脱离父目录独立生效（仍受 `allowOutsideHome` 与非父子重叠检测保护）。v2 下解析出的物理位置再按包含关系归根：落在 `$DSH_HOME` 内 ⇒ `dshHome`，否则落在 OS 主目录内 ⇒ `osHome`，两者之外 ⇒ `absolute`；相对值按声明 `root` 的基准解析，两权重合时取 `dshHome`。v1 保持旧口径。
@@ -527,6 +525,8 @@ effectiveBackup = explicitBackup ?? (role === "cache" ? "skip" : "take");
 
 ### 5.9 声明从哪里读
 
+> **参考实现附注（Informative — DSH Config Manager）**：下述具体分区名（`pluginData` / `pluginAssets`）、定时备份勾选框、漂移台账、内置来源阴影及具体数量上限（全局 500 区域 / 300 扫描包 / 20 条展开提示）属于参考实现自身口径。其他消费者可自定义存储布局与上限，但上限必须确定性截断并产出对应诊断码，绝不得静默丢弃条目。
+
 - 只读**已安装插件**的 `package.json`：当前档案下 `node_modules/<包名>/package.json` 里的 `dsh.dataDirs`。源码目录里写声明不会生效，装好之后才被读到。
 - **插件卸载后的残留可见性**：插件曾声明过的区域会进本机漂移台账；插件被卸载或移除后，如果对应目录在磁盘上仍然存在，导出检查会继续保留该卸载插件的可见记录与提示，而不是悄悄丢失。
 - **手动触发与默认/定时触发边界**：`dsh.dataDirs` 声明的区域与内置插件数据区域一致，默认均不进入自动/定时备份；用户可在手动导出或定时备份的「备份范围」树形选择器中显式勾选 `pluginData` / `pluginAssets` 分区或其下具体区域。
@@ -546,6 +546,8 @@ effectiveBackup = explicitBackup ?? (role === "cache" ? "skip" : "take");
 
 ### 5.10 包里长什么样
 
+> **参考实现附注（Informative — DSH Config Manager）**：下述 `@$/...`、`//...` 包内路径编码、分区路由（`pluginData` / `pluginAssets`）以及 `manifest.areas[]` 属于参考实现的归档格式（`dsh-config-manager` 内的 `bundle-format-v1.md`）。其他备份/同步工具可采用自有归档格式，但必须保留 `osHome`/`dshHome`/`absolute` 根区分、稳定身份语义与 5.7 的跨机校验规则。
+
 - 配置类区域进配置分区，资源类区域进资源分区，两类都按"区域"分组，用户可以逐区域勾选、逐区域看差异。
 - `osHome` 内的路径在包里记根内相对位置；`dshHome` 内的路径记 `@$/<根内相对路径>`（单元键 `@$<根内相对路径>`），恢复时按目标机当前 `$DSH_HOME` 重算；绝对路径记成 `//` 加原路径，用于 5.7 的比对。`manifest.areas[]` 对 `dshHome` 区域记 `root: "dshHome"`。
 - `label` 只影响本机界面显示，不写进包，也不会因为改名字而产生差异。
@@ -554,12 +556,12 @@ effectiveBackup = explicitBackup ?? (role === "cache" ? "skip" : "take");
 
 协议校验与执行按三层清晰划分职责（标准 JSON Schema **不使用自定义扩展**，负责静态结构与递归 `children` 形状，不声称其能独立校验跨元素 `id` 唯一性或跨层级业务语义）：
 
-1. **JSON Schema（`docs/contracts/plugin-data-declaration.schema.json`，标准 Draft 2020-12）**：
-   - 负责静态结构校验：字段类型、必填字段（`path`，以及 `allowOutsideHome: true` 时的 `id`）、递归 `children` 非空数组结构、枚举（`role`、`backup`、`root`）、字符串格式与长度、`additionalProperties: false`（未知字段）、协议版本字段定义（`$defs.DataDirsVersion`，枚举 `[1, 2]`）及数组/对象结构。由于 Schema 的根是 `dataDirs` 数组、看不到同级 `dataDirsVersion`，`root` 只在 v2 合法的联动由离线语义校验器、`dcm doctor` 与运行时强制（Schema 仅声明 `root` 的枚举与缺省值）。
-2. **离线语义校验器（`scripts/check-plugin-data-declaration.mjs`、`dcm doctor`）**：
+1. **JSON Schema（[`schema/dsh-object.schema.json`](./schema/dsh-object.schema.json) 与 [`schema/data-dirs.schema.json`](./schema/data-dirs.schema.json)，标准 Draft 2020-12）**：
+   - 负责静态结构校验：字段类型、必填字段（`path`，以及 `allowOutsideHome: true` 时的 `id`）、递归 `children` 非空数组结构、枚举（`role`、`backup`、`root`）、字符串格式与长度、`additionalProperties: false`（未知字段）及 `dataDirsVersion`（`1` | `2`）。`dsh-object.schema.json` 校验完整 `dsh` 对象（保留 `bundle`/`client` 等同级键），并通过标准 `if/then/else` 强制 v1 递归禁止 `root`；`data-dirs.schema.json` 供仅校验 `dataDirs` 数组的场景使用。
+2. **离线语义校验器（例如参考实现 `dsh-config-manager` 中的 `check-plugin-data-declaration.mjs`、`dcm doctor`）**：
    - 在静态结构校验之外，负责跨字段与跨元素语义检查：`id` 全树唯一性、最大嵌套深度（≤ 5）、父级静态字面 `exclude` 与子区域路径冲突、`@$` 保留路径前缀、`dsh.dataDirsVersion` 取值校验、`root` 与版本联动（v1 写 `root` 报 `root-requires-v2`）、`dshHome` 禁认领路径（报 `reserved-dsh-path`）等无法由标准 JSON Schema 独立可靠表达的约束。
    - **发布前必须同时通过 Schema 与离线语义校验器**；不能将运行时宽容解析当作声明合法的依据。
-3. **运行时（Runtime：`PluginDataAdapter` 与导入恢复引擎）**：
+3. **运行时（消费者引擎）**：
    - 负责实际运行安全：动态路径解析（`env`/`resolve`）、文件系统对象安全检查、符号链接与 Windows junction 防护、父子位置联动与子区域脱离父目录独立落位、非父子区域物理重叠检测、扫描期 `deductedRel` 剪枝、恢复目标安全检查与宿主能力限制。
    - 对非安全关键的可选字段（如 `label`、`required`、未知键）可有限降级并强制产出结构化诊断（绝不静默）；但涉及路径安全、所有权边界、协议版本或授权的非法声明**必须拒绝或跳过相关区域**，绝不静默忽略后继续执行危险操作。
 
@@ -581,6 +583,8 @@ interface DataDirDiagnostic {
 > **公共字段与内部策略边界**：插件 `package.json` 仅支持本规范第 2 节及 JSON Schema 列出的公共声明字段；宿主内部实现选项（如内部身份键迁移策略等）不属于公共协议字段，不得写入 `package.json`。
 
 ### 5.12 文件系统安全与恢复保证范围
+
+> **规范性安全边界**：无论备份引擎如何实现，消费者在扫描与恢复期间都**必须**执行保守的符号链接/junction 拒绝策略、导入侧本地白名单校验与目标冲突拦截；通过 JSON Schema 绝不构成文件系统安全。下方快照/回滚实现细节属 **参考实现附注（Informative — DSH Config Manager）**。
 
 - **扫描期保守链接策略（Stable）**：MVP 默认**不跟随**符号链接、Windows NTFS junction 及其他目录重解析点（区域根、祖先段及子目录均经 `lstat` 校验），遇到即安全跳过并记入报告告警；无法可靠确认的文件系统对象同样安全跳过。
 - **恢复期安全防线（Stable）**：恢复前执行本地声明白名单校验、跨分区/跨区域目标路径冲突检测（`target-conflict`）与真实路径围栏（`createTargetSafetyChecker` + `writeFile(..., { symlink: 'reject' })`），阻止经目标符号链接或 junction 写入授权范围之外。
@@ -618,7 +622,11 @@ interface DataDirDiagnostic {
 | 父子扣除 | 子区域覆盖的子树从父区域里整体划走，父不再重复收 |
 | 资源 / 配置 / 缓存 | `role` 的三个取值，决定数据进哪一类、是否进包 |
 
-## 7. 当前 DSH 宿主能力矩阵
+## 7. 协议特性分层与参考实现能力矩阵
+
+> **规范性要求**：不支持某项可选或高版本能力的消费者**必须** fail-closed（跳过受影响区域并产出结构化诊断），绝不得退回默认路径或静默收集未授权数据。
+>
+> **参考实现附注（Informative — DSH Config Manager）**：下表状态说明反映参考实现 `dsh-config-manager@v0.18.0`；其他工具接入指南见 [`docs/implementing.md`](./docs/implementing.md)。
 
 | 能力 | 状态 | 说明与限制 |
 |---|---|---|
@@ -632,7 +640,7 @@ interface DataDirDiagnostic {
 | 协议版本治理（`dsh.dataDirsVersion = 1 / 2`）与统一诊断结构 | **Stable** | 省略默认为 1；2 新增 `root`；未知版本整份拒绝 `unsupported-protocol-version`；v1 写 `root` 告警忽略并报 `root-requires-v2` |
 | `root: "dshHome"` 声明（协议 v2） | **Stable** | 区域与内置 `dshHome` 区域同构：包内 ref `@$/...`、单元键 `@$...`、按目标机 `$DSH_HOME` 恢复；禁认领路径报 `reserved-dsh-path` |
 | `env` / `resolve` 结果按物理包含归类（协议 v2） | **Stable** | 落在 `$DSH_HOME` ⇒ `dshHome`、否则 OS 主目录 ⇒ `osHome`、其余 ⇒ `absolute`；两权重合取 `dshHome`；v1 保持旧口径 |
-| 离线校验（Schema / `check-plugin-data-declaration.mjs` / `dcm doctor`） | **Stable** | 严格校验声明合规性，不替代运行时安全检查 |
+| 离线校验（双 Schema / 参考实现离线校验器） | **Stable** | 严格校验声明合规性，不替代运行时安全检查 |
 | `allowOutsideHome` 主目录外绝对路径 | **Stable** | 宿主按区域构造受限绝对路径通道，支持导出/恢复/快照/回滚；拒绝禁区与符号链接根；跨机路径须精确一致（旧宿主无通道时安全跳过） |
 | 恢复回滚保护 | **Limited** | 复用导入前快照与 `rollbackOnError`，不保证跨文件系统原子事务或断电恢复 |
 
