@@ -5,7 +5,7 @@
 | Track | Carrier | Current Value | Upgrade Rules |
 |---|---|---|---|
 | **Wire Protocol Version** | `dsh.dataDirsVersion` in plugin `package.json` | **`1`**, **`2`** | Integer incremented whenever fields, enums, security boundaries, or field semantics change |
-| **Specification Repository Version** | Git tags in `dsh-data-dirs` (SemVer) | **`v1.0.0-rc.1`** | `MAJOR`: breaking repo schema/suite format or removal of an active wire version; `MINOR`: adding a new wire version (keeping old active versions), schemas, examples, or vectors; `PATCH`: editorial corrections & non-behavioral clarifications |
+| **Specification Repository Version** | Git tags in `dsh-data-dirs` (SemVer) | **`v1.0.0`** | `MAJOR`: breaking repo schema/suite format or removal of an active wire version; `MINOR`: adding a new wire version (keeping old active versions), schemas, examples, or vectors; `PATCH`: editorial corrections & non-behavioral clarifications |
 | **Consumer Supported Versions** | Declared by each consumer tool | e.g., `dsh-config-manager`: `[1, 2]` | A consumer should only advertise support for a wire version after passing all normative conformance cases for that version |
 
 > Do not write this repository's SemVer tag (e.g., `v1.0.0`) into `dsh.dataDirsVersion`.

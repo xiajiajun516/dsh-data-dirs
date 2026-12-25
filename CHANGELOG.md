@@ -8,9 +8,7 @@ Every release entry explicitly states: `Protocol impact: none | schema-clarifica
 
 ## [Unreleased]
 
-- Pending finalization of `v1.0.0` after cross-repository verification with `dsh-config-manager`.
-
-## [1.0.0-rc.1] - 2026-12-25
+## [1.0.0] - 2026-12-25
 
 - **Protocol impact**: `none` (initial standalone extraction from `xiajiajun516/dsh-config-manager@5eaac9b2` / `v0.18.0`; wire `dsh.dataDirsVersion` remains `[1, 2]`).
 
@@ -30,4 +28,4 @@ Every release entry explicitly states: `Protocol impact: none | schema-clarifica
   - `https://github.com/xiajiajun516/dsh-data-dirs/schemas/v1/dsh-object.schema.json`
   The legacy URI is preserved as a deprecated alias note in [`docs/compatibility.md`](./docs/compatibility.md).
 - **Removed consumer-specific direct absolute path note**: removed the contradictory `customData` / "Direct absolute paths (v2)" header note imported from `dsh-config-manager@v0.18.0`. Public `dsh.dataDirs` `path` values are strictly relative in both v1 and v2; `allowOutsideHome: true` remains normative when used with `env`/`resolve` and `id`.
-- **Versioning**: repository SemVer (`v1.0.0-rc.1`) is formally decoupled from wire `dsh.dataDirsVersion` (`1` and `2`).
+- **Versioning**: repository SemVer (`v1.0.0`) is formally decoupled from wire `dsh.dataDirsVersion` (`1` and `2`).

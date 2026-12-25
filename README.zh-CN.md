@@ -8,7 +8,7 @@ DeepSeek Harness（DSH）生态中 **`dsh.dataDirs`** 插件数据目录声明�
 
 | 版本轨道 | 当前值 | 含义 |
 |---|---|---|
-| **规范仓库版本（Repo SemVer）** | `v1.0.0-rc.1` | 本仓库规范、Schema 与一致性测试套件的 Git Tag 版本 |
+| **规范仓库版本（Repo SemVer）** | `v1.0.0` | 本仓库规范、Schema 与一致性测试套件的 Git Tag 版本 |
 | **协议版本（`dsh.dataDirsVersion`）** | `1`、`2` | 写在插件 `package.json` 的 `dsh` 对象下的整数 |
 
 > 请**不要**将本仓库的 SemVer 标签写入 `dsh.dataDirsVersion`。当前有效的协议版本值为 `1`（省略时默认）与 `2`（新增 `root: "osHome" | "dshHome"`）。详见 [兼容性政策](./docs/compatibility.md)。

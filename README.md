@@ -8,7 +8,7 @@ The canonical, tool-independent specification, JSON Schemas, and language-agnost
 
 | Track | Current Value | Meaning |
 |---|---|---|
-| **Specification Release (Repo SemVer)** | `v1.0.0-rc.1` | Git tag version for this repository's spec, schemas, and conformance suite |
+| **Specification Release (Repo SemVer)** | `v1.0.0` | Git tag version for this repository's spec, schemas, and conformance suite |
 | **Wire Protocol (`dsh.dataDirsVersion`)** | `1`, `2` | Integer written inside a plugin's `package.json` under `dsh` |
 
 > Do **not** put this repository's SemVer tag into `dsh.dataDirsVersion`. Valid wire values are currently `1` (default when omitted) and `2` (adds `root: "osHome" | "dshHome"`). See [Compatibility Policy](./docs/compatibility.md).
