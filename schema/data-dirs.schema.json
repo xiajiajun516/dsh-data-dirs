@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/xiajiajun516/dsh-data-dirs/schemas/v1/data-dirs.schema.json",
+  "title": "DSH Plugin Data Directories Array (dsh.dataDirs)",
+  "description": "Standard JSON Schema (Draft 2020-12, no custom extensions) for the dsh.dataDirs array in a DSH plugin's package.json. Covers static structure, types, required fields, enums, formats, lengths, unknown keys, and recursive children. Because this schema validates only the dataDirs array and cannot inspect sibling dsh.dataDirsVersion, use dsh-object.schema.json when validating the full dsh object. Cross-element semantics (duplicate id, max nesting depth, parent exclude conflicts, forbidden $DSH_HOME claims) are checked by the semantic conformance layer, and filesystem security is enforced by consumers at runtime (see SPECIFICATION.md).",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "$ref": "#/$defs/DataDirArea"
+  },
+  "$defs": {
+    "DataDirsVersion": {
+      "type": "integer",
+      "enum": [1, 2],
+      "description": "Optional wire protocol version field at dsh.dataDirsVersion (defaults to 1 when omitted). Version 1 is the original protocol; version 2 adds the area field root (osHome | dshHome)."
+    },
+    "AreaRoot": {
+      "type": "string",
+      "enum": ["osHome", "dshHome"],
+      "default": "osHome",
+      "description": "Path base root. Valid only when dsh.dataDirsVersion is 2; top-level defaults to osHome, children inherit the parent's root when omitted, and an explicit different root detaches the child from its parent."
+    },
+    "RelativeHomePath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!(?:@\\$|~(?:/|$)|/|\\\\|[a-zA-Z]:))(?!.*\\\\)(?!.*//)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*(?:^|/)\\.(?:/|$))(?!.*(?:^|/)~(?:/|$))(?!.*/$)[^\\u0000-\\u001f]+$"
+    },
+    "AreaPattern": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!(?:!|@\\$|~(?:/|$)|/|\\\\|[a-zA-Z]:))(?!.*\\\\)(?!.*//)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*(?:^|/)\\.(?:/|$))(?!.*(?:^|/)~(?:/|$))(?!.*/$)[^?\\[\\]{}\\u0000-\\u001f]+$"
+    },
+    "AreaId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "LabelText": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "pattern": "^(?=.*\\S)[^\\u0000-\\u001f\\u007f]+$"
+    },
+    "LocalizedLabel": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 20,
+      "additionalProperties": false,
+      "patternProperties": {
+        "^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$": {
+          "$ref": "#/$defs/LabelText"
+        }
+      }
+    },
+    "AreaLabel": {
+      "oneOf": [
+        { "$ref": "#/$defs/LabelText" },
+        { "$ref": "#/$defs/LocalizedLabel" }
+      ]
+    },
+    "ResolveConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "key"],
+      "properties": {
+        "from": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?:~/)?(?!(?:@\\$|~|/|\\\\|[a-zA-Z]:))(?!.*\\\\)(?!.*//)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*(?:^|/)\\.(?:/|$))(?!.*(?:^|/)~(?:/|$))(?!.*/$)[^\\u0000-\\u001f]+$"
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[^.\\u0000-\\u001f]+$"
+        }
+      }
+    },
+    "DataDirArea": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path"],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/RelativeHomePath"
+        },
+        "root": {
+          "$ref": "#/$defs/AreaRoot"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["config", "assets", "cache"],
+          "default": "config"
+        },
+        "backup": {
+          "type": "string",
+          "enum": ["take", "skip"],
+          "description": "Effective default: 'skip' when role === 'cache', otherwise 'take'."
+        },
+        "id": {
+          "$ref": "#/$defs/AreaId"
+        },
+        "children": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/ChildDataDirArea"
+          }
+        },
+        "label": {
+          "$ref": "#/$defs/AreaLabel"
+        },
+        "required": {
+          "type": "boolean",
+          "default": false
+        },
+        "include": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AreaPattern"
+          }
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AreaPattern"
+          }
+        },
+        "env": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^\\S.*$"
+          }
+        },
+        "resolve": {
+          "$ref": "#/$defs/ResolveConfig"
+        },
+        "allowOutsideHome": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "if": {
+        "properties": {
+          "allowOutsideHome": { "const": true }
+        },
+        "required": ["allowOutsideHome"]
+      },
+      "then": {
+        "required": ["id"]
+      }
+    },
+    "ChildDataDirArea": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path"],
+      "description": "Child area under children[]; may omit explicit id when inheriting derived id from an ancestor (enforced by semantic validator & runtime).",
+      "properties": {
+        "path": { "$ref": "#/$defs/RelativeHomePath" },
+        "root": { "$ref": "#/$defs/AreaRoot" },
+        "role": { "type": "string", "enum": ["config", "assets", "cache"], "default": "config" },
+        "backup": { "type": "string", "enum": ["take", "skip"] },
+        "id": { "$ref": "#/$defs/AreaId" },
+        "children": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/ChildDataDirArea" } },
+        "label": { "$ref": "#/$defs/AreaLabel" },
+        "required": { "type": "boolean", "default": false },
+        "include": { "type": "array", "items": { "$ref": "#/$defs/AreaPattern" } },
+        "exclude": { "type": "array", "items": { "$ref": "#/$defs/AreaPattern" } },
+        "env": { "type": "array", "items": { "type": "string", "minLength": 1, "pattern": "^\\S.*$" } },
+        "resolve": { "$ref": "#/$defs/ResolveConfig" },
+        "allowOutsideHome": { "type": "boolean", "default": false }
+      }
+    }
+  }
+}

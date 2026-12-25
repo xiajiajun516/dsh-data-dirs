@@ -1,0 +1,34 @@
+{
+  "dataDirsVersion": 1,
+  "dataDirs": [
+    {
+      "path": "AppData/Roaming/wallpaper-engine",
+      "label": "Wallpaper Engine",
+      "role": "config",
+      "id": "main",
+      "children": [
+        {
+          "path": "projects",
+          "label": "Workshop Projects",
+          "role": "assets"
+        },
+        {
+          "path": "media",
+          "label": "Media Library",
+          "role": "assets",
+          "id": "media",
+          "resolve": {
+            "from": "AppData/Roaming/wallpaper-engine/config.json",
+            "key": "mediaPath"
+          },
+          "allowOutsideHome": true
+        },
+        {
+          "path": "cache",
+          "label": "Cache",
+          "role": "cache"
+        }
+      ]
+    }
+  ]
+}

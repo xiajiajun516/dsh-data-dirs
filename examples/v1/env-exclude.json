@@ -1,0 +1,11 @@
+{
+  "dataDirs": [
+    {
+      "path": "AppData/Roaming/MyPlugin",
+      "label": "MyPlugin",
+      "role": "config",
+      "env": ["MYPLUGIN_HOME"],
+      "exclude": ["workshop-credentials.json", "*.log", "diag", "**/tmp/**"]
+    }
+  ]
+}

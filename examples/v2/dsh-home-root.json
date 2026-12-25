@@ -1,0 +1,10 @@
+{
+  "dataDirsVersion": 2,
+  "dataDirs": [
+    {
+      "path": "dsh-pet",
+      "root": "dshHome",
+      "role": "config"
+    }
+  ]
+}

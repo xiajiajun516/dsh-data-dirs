@@ -1,0 +1,9 @@
+{
+  "dataDirs": [
+    {
+      "path": "AppData/Local/MyPlugin/themes",
+      "label": "Themes",
+      "role": "assets"
+    }
+  ]
+}
