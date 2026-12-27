@@ -142,7 +142,9 @@ function main() {
     emitIoError('parse-failed', absFile, err instanceof Error ? err.message : String(err), parsedArgs.json);
   }
 
-  const result = parsedArgs.dshOnly ? validateDshObject(data) : validateManifest(data);
+  const result = parsedArgs.dshOnly
+    ? validateDshObject(data, { strict: parsedArgs.strict })
+    : validateManifest(data, { strict: parsedArgs.strict });
   const passed = result.ok && (!parsedArgs.strict || result.warnings.length === 0);
 
   if (parsedArgs.json) {

@@ -12,7 +12,7 @@
  * allowlists) are intentionally outside offline validation; see docs/security.md.
  */
 
-export const SUPPORTED_DATA_DIRS_VERSIONS = Object.freeze([1, 2]);
+export const SUPPORTED_DATA_DIRS_VERSIONS = Object.freeze([1, 2, 3]);
 export const MAX_DECLARED_AREAS_PER_PACKAGE = 100;
 export const MAX_DECLARED_NESTING_DEPTH = 5;
 
@@ -30,6 +30,7 @@ export const KNOWN_DECLARED_AREA_KEYS = new Set([
   'resolve',
   'allowOutsideHome',
   'root',
+  'consistency',
 ]);
 
 export const FORBIDDEN_DSH_HOME_PATHS = Object.freeze([
@@ -60,6 +61,11 @@ export const FORBIDDEN_DSH_HOME_PATHS = Object.freeze([
 const ROLE_VALUES = new Set(['config', 'assets', 'cache']);
 const BACKUP_VALUES = new Set(['take', 'skip']);
 const ROOT_VALUES = new Set(['osHome', 'dshHome']);
+const CONSISTENCY_VALUES = new Set(['default', 'sqlite-wal']);
+const FROM_SETTING_RE = /^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$/;
+const FORBIDDEN_SETTING_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype']);
+const CREDENTIAL_EXCLUDE_RE = /(?:credential|secret|token|auth|\.key$|\.pem$)/i;
+const SINGLE_CONFIG_FILE_RE = /\.(?:json|ya?ml|toml|ini|conf|rc)$/i;
 
 const MAX_AREA_LABEL_CHARS = 40;
 const MAX_AREA_LABEL_LOCALES = 20;
@@ -86,7 +92,7 @@ function describeValue(value) {
 }
 
 export function isSupportedDataDirsVersion(version) {
-  return version === 1 || version === 2;
+  return version === 1 || version === 2 || version === 3;
 }
 
 /**
@@ -161,6 +167,12 @@ function isValidResolveKey(value) {
     !value.includes('.') &&
     !CONTROL_CHAR_RE.test(value)
   );
+}
+
+export function isValidFromSettingKey(value) {
+  if (typeof value !== 'string' || value.length < 1 || value.length > 64) return false;
+  if (!FROM_SETTING_RE.test(value)) return false;
+  return !value.split('.').some((seg) => FORBIDDEN_SETTING_SEGMENTS.has(seg));
 }
 
 export function isForbiddenDshHomeRel(relPath) {
@@ -338,6 +350,24 @@ export function validateDshObject(dsh, options = {}) {
         }
       }
 
+      if (item.consistency !== undefined) {
+        if (protocolVersion < 3) {
+          pushError(
+            'consistency-requires-v3',
+            'consistency',
+            entryLabel,
+            'Field "consistency" requires dsh.dataDirsVersion: 3',
+          );
+        } else if (!CONSISTENCY_VALUES.has(item.consistency)) {
+          pushError(
+            'declaration.field-ignored',
+            'consistency',
+            entryLabel,
+            `Invalid consistency "${describeValue(item.consistency)}"; allowed values are "default" and "sqlite-wal"`,
+          );
+        }
+      }
+
       if (item.role !== undefined && !ROLE_VALUES.has(item.role)) {
         pushError(
           'declaration.field-ignored',
@@ -420,10 +450,15 @@ export function validateDshObject(dsh, options = {}) {
 
       if (item.resolve !== undefined) {
         if (!isPlainObject(item.resolve)) {
-          pushError('declaration.field-ignored', 'resolve', entryLabel, 'Field "resolve" must be an object with "from" and "key"');
+          pushError(
+            'declaration.field-ignored',
+            'resolve',
+            entryLabel,
+            'Field "resolve" must be an object with ("from" and "key") or "fromSetting"',
+          );
         } else {
           for (const rKey of Object.keys(item.resolve)) {
-            if (rKey !== 'from' && rKey !== 'key') {
+            if (rKey !== 'from' && rKey !== 'key' && rKey !== 'fromSetting') {
               pushError(
                 'declaration.unknown-key',
                 `resolve.${rKey}`,
@@ -432,21 +467,50 @@ export function validateDshObject(dsh, options = {}) {
               );
             }
           }
-          if (normalizeResolveFrom(item.resolve.from) === null) {
-            pushError(
-              'declaration.field-ignored',
-              'resolve.from',
-              entryLabel,
-              'Field "resolve.from" must be a safe home-relative path (optional "~/" prefix)',
-            );
-          }
-          if (!isValidResolveKey(item.resolve.key)) {
-            pushError(
-              'declaration.field-ignored',
-              'resolve.key',
-              entryLabel,
-              'Field "resolve.key" must be a 1..64 char top-level key without "." or control chars',
-            );
+          const hasFromSetting = 'fromSetting' in item.resolve;
+          const hasFromOrKey = 'from' in item.resolve || 'key' in item.resolve;
+          if (hasFromSetting) {
+            if (protocolVersion < 3) {
+              pushError(
+                'from-setting-requires-v3',
+                'resolve.fromSetting',
+                entryLabel,
+                'Field "resolve.fromSetting" requires dsh.dataDirsVersion: 3',
+              );
+            }
+            if (hasFromOrKey) {
+              pushError(
+                'declaration.field-ignored',
+                'resolve',
+                entryLabel,
+                'Field "resolve.fromSetting" cannot be combined with "from" or "key"',
+              );
+            }
+            if (!isValidFromSettingKey(item.resolve.fromSetting)) {
+              pushError(
+                'declaration.field-ignored',
+                'resolve.fromSetting',
+                entryLabel,
+                'Field "resolve.fromSetting" must be a 1..64 char key or dot-path using [A-Za-z0-9_-] segments',
+              );
+            }
+          } else {
+            if (normalizeResolveFrom(item.resolve.from) === null) {
+              pushError(
+                'declaration.field-ignored',
+                'resolve.from',
+                entryLabel,
+                'Field "resolve.from" must be a safe home-relative path (optional "~/" prefix)',
+              );
+            }
+            if (!isValidResolveKey(item.resolve.key)) {
+              pushError(
+                'declaration.field-ignored',
+                'resolve.key',
+                entryLabel,
+                'Field "resolve.key" must be a 1..64 char top-level key without "." or control chars',
+              );
+            }
           }
         }
       }
@@ -523,6 +587,36 @@ export function validateDshObject(dsh, options = {}) {
 
       if (dropped) continue;
 
+      const effectiveRole = ROLE_VALUES.has(item.role) ? item.role : 'config';
+      const effectiveBackup = BACKUP_VALUES.has(item.backup)
+        ? item.backup
+        : effectiveRole === 'cache'
+          ? 'skip'
+          : 'take';
+
+      if (protocolVersion >= 3 && item.consistency === 'sqlite-wal' && effectiveBackup === 'skip') {
+        pushWarning(
+          'declaration.unused-field',
+          'consistency',
+          fullRelPath,
+          'consistency: "sqlite-wal" has no effect when effective backup is "skip"',
+        );
+      }
+
+      if (options.strict === true) {
+        const hasInclude = Array.isArray(item.include) && item.include.length > 0;
+        const hasCredentialExclude = validExcludes.some((pat) => CREDENTIAL_EXCLUDE_RE.test(pat));
+        const isSingleConfigFile = relSeg !== null && SINGLE_CONFIG_FILE_RE.test(relSeg);
+        if (effectiveRole === 'config' && effectiveBackup === 'take' && !hasInclude && !hasCredentialExclude && !isSingleConfigFile) {
+          pushWarning(
+            'declaration.missing-sensitive-exclude',
+            'exclude',
+            fullRelPath,
+            'Area with role "config" and no "include" whitelist should exclude sensitive credential patterns (e.g. "*credential*", "*secret*", "*token*", "*.key", "*.pem")',
+          );
+        }
+      }
+
       if (declaredId !== null) seenIds.add(declaredId);
       validAreaCount += 1;
 
@@ -570,7 +664,7 @@ export function validateDshObject(dsh, options = {}) {
  *
  * @param {unknown} manifest
  */
-export function validateManifest(manifest) {
+export function validateManifest(manifest, options = {}) {
   if (!isPlainObject(manifest)) {
     const msg = 'package.json root must be a JSON object';
     return {
@@ -599,5 +693,5 @@ export function validateManifest(manifest) {
       diagnostics: [{ code: 'missing-data-dirs', severity: 'error', packageName, field: 'dsh.dataDirs', path: '', message: msg }],
     };
   }
-  return validateDshObject(manifest.dsh, { packageName });
+  return validateDshObject(manifest.dsh, { ...options, packageName });
 }

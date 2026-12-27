@@ -4,7 +4,7 @@
 >
 > **Authority**: This English document, together with [`schema/`](./schema/) and [`conformance/`](./conformance/), is the normative canonical specification for `dsh.dataDirs`. In case of ambiguity or translation discrepancy, `SPECIFICATION.md` governs. Notes labeled **Informative (Reference Consumer Note — DSH Config Manager)** describe behaviors of the reference consumer [`dsh-config-manager`](https://github.com/xiajiajun516/dsh-config-manager) and are not mandatory for other tools.
 >
-> **Protocol versions: `dsh.dataDirsVersion = 1` and `2` are supported.** The wire protocol version is governed independently from both consumer software versions and this repository's SemVer tags (see [`docs/compatibility.md`](./docs/compatibility.md)): omitting `dsh.dataDirsVersion` defaults to `1` and v1 behavior is unchanged; `2` adds the area field `root` (`osHome` / `dshHome`) on top of v1. Any unknown version is explicitly rejected by compliant consumers and offline validators (error code `unsupported-protocol-version`).
+> **Protocol versions: `dsh.dataDirsVersion = 1`, `2`, and `3` are supported.** The wire protocol version is governed independently from both consumer software versions and this repository's SemVer tags (see [`docs/compatibility.md`](./docs/compatibility.md)): omitting `dsh.dataDirsVersion` defaults to `1` and v1 behavior is unchanged; `2` adds the area field `root` (`osHome` / `dshHome`); `3` adds `resolve.fromSetting` (host-proxied plugin setting lookup) and `consistency` (`"default"` / `"sqlite-wal"`). Any unknown version is explicitly rejected by compliant consumers and offline validators (error code `unsupported-protocol-version`).
 >
 > **Capability labels**: This document strictly distinguishes **Stable** (normatively defined and supported in reference consumer), **Limited** (defined with explicit operational bounds), and **Future** (deferred and not part of current wire versions). See Section 7 (Protocol Feature Tiers & Reference Consumer Matrix) and Section 8 (Deferred Capabilities).
 >
@@ -106,9 +106,9 @@ Each field is documented in four parts: **What it is**, **When to use it**, **Mi
 
 ### 2.0 `dsh.dataDirsVersion` (top-level, optional)
 
-**What it is**: An integer protocol version field placed directly under `dsh` as a sibling of `dataDirs`, decoupling the `dsh.dataDirs` protocol version from the DSH software version. The supported values are `1` (original protocol) and `2` (adds the area field `root`, see 2.13); v1 declarations behave exactly as before.
+**What it is**: An integer protocol version field placed directly under `dsh` as a sibling of `dataDirs`, decoupling the `dsh.dataDirs` protocol version from the DSH software version. The supported values are `1` (original protocol), `2` (adds the area field `root`, see 2.13), and `3` (adds `resolve.fromSetting` and `consistency`, see 2.14–2.15); v1 and v2 declarations behave exactly as before.
 
-**When to use it**: Recommended on new declarations; existing v1 declarations keep working unchanged. You must set `"dataDirsVersion": 2` to use the `root` field.
+**When to use it**: Recommended on new declarations; existing v1/v2 declarations keep working unchanged. You must set `"dataDirsVersion": 2` (or `3`) to use `root`, and `"dataDirsVersion": 3` to use `resolve.fromSetting` or `consistency`.
 
 **Minimal example**:
 
@@ -371,7 +371,7 @@ effectiveBackup = explicitBackup ?? (role === "cache" ? "skip" : "take");
 
 ### 2.13 `root` (new in protocol v2, optional)
 
-**What it is**: The base root for the area path: `"osHome"` (user home, default) or `"dshHome"` (the DSH home `$DSH_HOME`, usually `~/.dsh`). Valid only with `dsh.dataDirsVersion: 2`.
+**What it is**: The base root for the area path: `"osHome"` (user home, default) or `"dshHome"` (the DSH home `$DSH_HOME`, usually `~/.dsh`). Valid when `dsh.dataDirsVersion >= 2`.
 
 **When to use it**: When plugin data lives under `$DSH_HOME/<plugin-dir>/` (for example `$DSH_HOME/dsh-pet`) rather than at the top level of the user home. Top-level areas default to `osHome`; inside `children`, an omitted `root` inherits the parent's root.
 
@@ -391,6 +391,63 @@ This represents `$DSH_HOME/dsh-pet`.
 - A `dshHome` area (and, with the default `$DSH_HOME=~/.dsh`, an `osHome` declaration whose path maps into `$DSH_HOME`) must not claim host control-plane or noise paths; the complete list is in 5.13.
 - `root` is v2-only: in a v1 declaration it is reported as an unknown key and ignored by runtime (the area still resolves under `osHome`), while the offline validator and `dcm doctor` report `root-requires-v2`; a v2 value other than `osHome` / `dshHome` drops the entry with `invalid-root`.
 - **Identity and bundle representation**: reuses the existing built-in `dshHome` encoding — unit key `@$dsh-pet`, bundle ref `@$/dsh-pet/...`, `manifest.areas[].root = dshHome`. Cross-machine restore recomputes against the target machine's current `$DSH_HOME` and never records the source machine's absolute path (selection identity follows `id` or declaration path per 2.4).
+
+### 2.14 `resolve.fromSetting` (new in protocol v3, optional)
+
+**What it is**: An alternative `resolve` shape `{ "fromSetting": "<setting-key>" }` that asks the host to read a path value from **this plugin's own namespace in the host `settings.yaml`**, without exposing `settings.yaml` to the plugin or other plugins. Valid only with `dsh.dataDirsVersion: 3`, and mutually exclusive with `{ "from", "key" }`.
+
+**When to use it**: When a plugin stores its user-configured directory (e.g. `localStoragePath`, `memoryDir`, `vaultDir`) in DSH host settings rather than a separate JSON file.
+
+**Minimal example**:
+
+```json
+{
+  "dsh": {
+    "dataDirsVersion": 3,
+    "dataDirs": [
+      {
+        "path": "imagegen",
+        "root": "dshHome",
+        "id": "images",
+        "role": "assets",
+        "resolve": { "fromSetting": "localStoragePath" },
+        "allowOutsideHome": true
+      }
+    ]
+  }
+}
+```
+
+**Interactions**: Precedence remains `env` > `resolve` > `path`. `fromSetting` accepts 1..64 char keys or restricted dot-paths (`^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$`, forbidding `__proto__`, `constructor`, `prototype`). Relative paths returned by `fromSetting` resolve against the area's declared `root`, and physical placement follows the same `dshHome` / `osHome` / `absolute` classification rules as `§2.13` (requiring `allowOutsideHome: true` and `id` when outside home). In v1/v2 declarations, `fromSetting` is rejected with `from-setting-requires-v3`.
+
+### 2.15 `consistency` (new in protocol v3, optional)
+
+**What it is**: Snapshot consistency mode for an area during export: `"default"` (standard file copy) or `"sqlite-wal"` (capture `.sqlite` / `.db` files via an online consistent SQLite snapshot and skip bare `-wal` / `-shm` sidecars). Valid only with `dsh.dataDirsVersion: 3`.
+
+**When to use it**: When an area contains SQLite databases in WAL mode that may be written concurrently during backup/export.
+
+**Minimal example**:
+
+```json
+{
+  "dsh": {
+    "dataDirsVersion": 3,
+    "dataDirs": [
+      {
+        "path": "memory",
+        "root": "dshHome",
+        "role": "assets",
+        "consistency": "sqlite-wal"
+      }
+    ]
+  }
+}
+```
+
+**Interactions**:
+- **Export**: Consumers supporting `sqlite-wal` capture `.sqlite` / `.sqlite3` / `.db` files via an online consistent snapshot (e.g. SQLite Online Backup API) and skip bare `-wal` / `-shm` sidecar files.
+- **Restore**: When restoring a `.sqlite` / `.sqlite3` / `.db` file in a `sqlite-wal` area, consumers **must** remove or clean up any stale `-wal` / `-shm` sidecar files at the same target prefix so SQLite does not replay stale WAL frames onto the restored database.
+- **Validation**: In v1/v2 declarations, `consistency` is rejected with `consistency-requires-v3`. Setting `consistency: "sqlite-wal"` on an area whose effective `backup` is `"skip"` emits `declaration.unused-field`. In `--strict` validation mode, `role: "config"` areas without an `include` whitelist and without credential-related `exclude` patterns emit a `declaration.missing-sensitive-exclude` warning.
 
 ## 3. Quick Combination Matrix
 

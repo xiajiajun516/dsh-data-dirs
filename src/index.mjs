@@ -10,6 +10,7 @@ export {
   normalizeAreaId,
   normalizeAreaLabel,
   normalizeResolveFrom,
+  isValidFromSettingKey,
   hasUnsupportedGlobSyntax,
   validateDshObject,
   validateManifest,

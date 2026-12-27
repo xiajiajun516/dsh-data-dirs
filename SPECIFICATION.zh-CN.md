@@ -4,7 +4,7 @@
 >
 > **权威性说明**：本文档是 [`SPECIFICATION.md`](./SPECIFICATION.md)（英文）的官方同步中文翻译。若中英文措辞存在任何歧义或差异，以英文 [`SPECIFICATION.md`](./SPECIFICATION.md)、[`schema/`](./schema/) 与 [`conformance/`](./conformance/) 为准。标注为 **参考实现附注（Informative — DSH Config Manager）** 的段落描述参考实现 [`dsh-config-manager`](https://github.com/xiajiajun516/dsh-config-manager) 的行为，并非对其他工具的强制要求。
 >
-> **协议版本：当前支持 `dsh.dataDirsVersion = 1` 与 `2`**。协议版本独立于消费者软件版本与本仓库 SemVer 标签进行治理（见 [`docs/compatibility.md`](./docs/compatibility.md)）：未写 `dsh.dataDirsVersion` 时默认按 `1` 解释，v1 行为保持不变；`2` 在 v1 基础上新增 `root` 字段（`osHome` / `dshHome`）。任何未知版本都会被合规消费者与离线校验器明确拒绝（错误码 `unsupported-protocol-version`）。
+> **协议版本：当前支持 `dsh.dataDirsVersion = 1`、`2` 与 `3`**。协议版本独立于消费者软件版本与本仓库 SemVer 标签进行治理（见 [`docs/compatibility.md`](./docs/compatibility.md)）：未写 `dsh.dataDirsVersion` 时默认按 `1` 解释，v1 行为保持不变；`2` 在 v1 基础上新增 `root` 字段（`osHome` / `dshHome`）；`3` 在 v2 基础上新增 `resolve.fromSetting`（宿主代理读取插件配置键）与 `consistency`（`"default"` / `"sqlite-wal"`）。任何未知版本都会被合规消费者与离线校验器明确拒绝（错误码 `unsupported-protocol-version`）。
 >
 > **状态区分**：本文档严格区分 **Stable（稳定规范 / 参考实现已支持）**、**Limited（已有实现但存在明确限制）**、**Future（当前版本暂缓，未实现）**，详见第 7 节「协议特性分层与参考实现能力矩阵」与第 8 节「暂缓能力与未来扩展」。
 >
@@ -106,9 +106,9 @@
 
 ### 2.0 `dsh.dataDirsVersion`（顶层可选）
 
-**是什么**：写在 `dsh` 对象下、与 `dataDirs` 同级的协议版本号整数，用来区分 `dsh.dataDirs` 协议版本与 DSH 软件版本。当前有效值是 `1` 与 `2`：`1` 是原始协议；`2` 在 `1` 的基础上增加区域字段 `root`（见 2.13），v1 声明行为不变。
+**是什么**：写在 `dsh` 对象下、与 `dataDirs` 同级的协议版本号整数，用来区分 `dsh.dataDirs` 协议版本与 DSH 软件版本。当前有效值是 `1`、`2` 与 `3`：`1` 是原始协议；`2` 新增区域字段 `root`（见 2.13）；`3` 新增 `resolve.fromSetting` 与 `consistency`（见 2.14–2.15），v1/v2 声明行为不变。
 
-**什么时候要写**：推荐在新编写的声明中显式写上版本号；既有 v1 声明无需修改即可继续使用。要使用 `root` 字段时必须写 `"dataDirsVersion": 2`。
+**什么时候要写**：推荐在新编写的声明中显式写上版本号；既有 v1/v2 声明无需修改即可继续使用。要使用 `root` 字段时须写 `2`（或 `3`），要使用 `resolve.fromSetting` 或 `consistency` 时必须写 `"dataDirsVersion": 3`。
 
 **最小例子**：
 
@@ -371,7 +371,7 @@ effectiveBackup = explicitBackup ?? (role === "cache" ? "skip" : "take");
 
 ### 2.13 `root`（协议 v2 新增，可选）
 
-**是什么**：区域路径的基准根，取值 `"osHome"`（系统主目录，默认）或 `"dshHome"`（DSH 家目录 `$DSH_HOME`，默认通常是 `~/.dsh`）。只在 `dsh.dataDirsVersion: 2` 下合法。
+**是什么**：区域路径的基准根，取值 `"osHome"`（系统主目录，默认）或 `"dshHome"`（DSH 家目录 `$DSH_HOME`，默认通常是 `~/.dsh`）。在 `dsh.dataDirsVersion >= 2` 下合法。
 
 **什么时候要写**：插件数据在 `$DSH_HOME/<插件名>/` 下（例如 `$DSH_HOME/dsh-pet`）、而不是 OS 主目录顶层时写 `"root": "dshHome"`。顶层省略时默认 `osHome`；`children` 里省略时继承父区域的 `root`。
 
@@ -391,6 +391,63 @@ effectiveBackup = explicitBackup ?? (role === "cache" ? "skip" : "take");
 - `dshHome` 根（以及默认 `$DSH_HOME=~/.dsh` 时经 OS 主目录路径映射到 `$DSH_HOME` 的声明）不得认领宿主控制面与噪声路径，完整清单见 5.13。
 - `root` 只在 v2 合法：v1 声明里出现 `root` 时，运行时按未知字段告警并忽略（区域仍按 `osHome` 解析），离线校验器与 `dcm doctor` 报 `root-requires-v2`；v2 里取值不是 `osHome` / `dshHome` 时整条丢弃并报 `invalid-root`。
 - **身份与包内表示**：沿用内置 `dshHome` 区域的 `@$` 编码 —— 单元键为 `@$dsh-pet`、包内 ref 为 `@$/dsh-pet/...`、`manifest.areas[].root` 为 `dshHome`；换机恢复按目标机当前 `$DSH_HOME` 重算，不记录源机绝对路径（需要用户由 `id` 或声明路径保持勾选身份，规则同 2.4）。
+
+### 2.14 `resolve.fromSetting`（协议 v3 新增，可选）
+
+**是什么**：`resolve` 的互斥二选一形态 `{ "fromSetting": "<setting-key>" }`，由宿主从**当前插件包名在宿主 `settings.yaml` 中的命名空间**读取自定义路径，而不向插件暴露 `settings.yaml` 原文。仅在 `dsh.dataDirsVersion: 3` 下合法，且不能与 `from` / `key` 混用。
+
+**什么时候要写**：插件把用户自定义目录（如 `localStoragePath`、`memoryDir`、`vaultDir`）存在 DSH 宿主插件设置里，而不是单独的 JSON 文件中。
+
+**最小例子**：
+
+```json
+{
+  "dsh": {
+    "dataDirsVersion": 3,
+    "dataDirs": [
+      {
+        "path": "imagegen",
+        "root": "dshHome",
+        "id": "images",
+        "role": "assets",
+        "resolve": { "fromSetting": "localStoragePath" },
+        "allowOutsideHome": true
+      }
+    ]
+  }
+}
+```
+
+**和别的字段一起用**：优先级仍为 `env` > `resolve` > `path`。`fromSetting` 仅允许 1..64 字符的简单键或受限点路径（`^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$`，禁止 `__proto__`、`constructor`、`prototype`）。返回的相对路径按区域声明的 `root` 解析，物理落点沿用 `§2.13` 的 `dshHome` / `osHome` / `absolute` 归根规则（主目录外需 `allowOutsideHome: true` 与 `id`）。在 v1/v2 中使用会报 `from-setting-requires-v3`。
+
+### 2.15 `consistency`（协议 v3 新增，可选）
+
+**是什么**：导出期快照一致性策略，取值 `"default"`（普通文件拷贝）或 `"sqlite-wal"`（对 `.sqlite` / `.db` 使用在线一致快照，并跳过裸 `-wal` / `-shm` 碎片文件）。仅在 `dsh.dataDirsVersion: 3` 下合法。
+
+**什么时候要写**：区域内包含处于 WAL 模式的 SQLite 数据库，备份/导出期间可能存在并发事务写入。
+
+**最小例子**：
+
+```json
+{
+  "dsh": {
+    "dataDirsVersion": 3,
+    "dataDirs": [
+      {
+        "path": "memory",
+        "root": "dshHome",
+        "role": "assets",
+        "consistency": "sqlite-wal"
+      }
+    ]
+  }
+}
+```
+
+**和别的字段一起用**：
+- **导出侧**：支持 `sqlite-wal` 的消费者对 `.sqlite` / `.sqlite3` / `.db` 使用在线一致快照（如 SQLite Online Backup API）并跳过裸 `-wal` / `-shm` 碎片文件。
+- **恢复侧**：恢复 `sqlite-wal` 区域的 `.sqlite` / `.sqlite3` / `.db` 时，消费者**必须**同步清理目标路径同前缀残留的 `-wal` / `-shm` 文件，避免 SQLite 下次打开时将旧 WAL 帧重放到新恢复的数据库上。
+- **校验侧**：在 v1/v2 中使用 `consistency` 会报 `consistency-requires-v3`；在有效 `backup` 为 `"skip"` 的区域上声明 `consistency: "sqlite-wal"` 会产出 `declaration.unused-field` 警告。在 CLI `--strict` 模式下，声明了 `role: "config"` 且未写 `include` 白名单、也未排除常见凭据模式的区域会输出 `declaration.missing-sensitive-exclude` 告警。
 
 ## 3. 组合速查表
 

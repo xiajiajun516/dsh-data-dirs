@@ -44,8 +44,8 @@ flowchart LR
 | 图标 | 特性 | 一句话说明 |
 |:---:|---|---|
 | 📜 | **工具无关规范** | 规范正文独立于任何具体备份工具（[`SPECIFICATION.md`](./SPECIFICATION.md)） |
-| 🔀 | **双轨版本解耦** | 线上传输协议版本（`1`、`2`）与仓库 SemVer（`v1.1.1`）完全独立 |
-| 📐 | **双 Draft 2020-12 Schema** | 同时支持校验完整 `dsh` 对象（`dataDirsVersion` ↔ `root`）与独立 `dataDirs` 数组 |
+| 🔀 | **双轨版本解耦** | 线上传输协议版本（`1`、`2`、`3`）与仓库 SemVer（`v1.2.0`）完全独立 |
+| 📐 | **双 Draft 2020-12 Schema** | 同时支持校验完整 `dsh` 对象（`dataDirsVersion` ↔ `root`/`fromSetting`/`consistency`）与独立 `dataDirs` 数组 |
 | ⚡ | **零依赖离线 CLI** | `npx dsh-data-dirs validate` 零运行时依赖，支持 `--strict` 与 `--json` 接入 CI |
 | 🌳 | **嵌套区域与自动扣除** | 支持最多 5 层 `children[]`，父区域自动扣除子区域以防重复打包 |
 | 🌍 | **动态路径（`env` / `resolve`）** | 支持环境变量与插件配置文件查找，配合 `allowOutsideHome` + 稳定 `id` |
@@ -58,10 +58,10 @@ flowchart LR
 
 | 版本轨道 | 当前值 | 含义 |
 |---|---|---|
-| **规范与 npm 包版本（Repo SemVer）** | `v1.1.1` | 本仓库规范、Schema、CLI 与一致性测试套件的 Git Tag / npm 版本 |
-| **协议版本（`dsh.dataDirsVersion`）** | `1`、`2` | 写在插件 `package.json` 的 `dsh` 对象下的整数 |
+| **规范与 npm 包版本（Repo SemVer）** | `v1.2.0` | 本仓库规范、Schema、CLI 与一致性测试套件的 Git Tag / npm 版本 |
+| **协议版本（`dsh.dataDirsVersion`）** | `1`、`2`、`3` | 写在插件 `package.json` 的 `dsh` 对象下的整数 |
 
-> ⚠️ 请**不要**将本仓库的 SemVer 标签（如 `1.1.1`）写入 `dsh.dataDirsVersion`。当前有效的协议版本值为 **`1`**（省略时默认）与 **`2`**（新增 `root: "osHome" | "dshHome"`）。详见 [兼容性政策](./docs/compatibility.md)。
+> ⚠️ 请**不要**将本仓库的 SemVer 标签（如 `1.2.0`）写入 `dsh.dataDirsVersion`。当前有效的协议版本值为 **`1`**（省略时默认）、**`2`**（新增 `root: "osHome" | "dshHome"`）与 **`3`**（新增 `resolve.fromSetting` 与 `consistency: "default" | "sqlite-wal"`）。详见 [兼容性政策](./docs/compatibility.md)。
 
 ---
 

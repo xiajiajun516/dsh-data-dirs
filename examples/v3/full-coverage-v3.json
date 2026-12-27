@@ -1,0 +1,28 @@
+{
+  "dataDirsVersion": 3,
+  "dataDirs": [
+    {
+      "path": "memory-evolve",
+      "root": "dshHome",
+      "id": "config",
+      "role": "config",
+      "label": { "zh": "记忆插件配置", "en": "Memory Config" },
+      "exclude": ["*credential*", "*token*", "*.lock"],
+      "children": [
+        {
+          "path": "db",
+          "id": "memory-db",
+          "role": "assets",
+          "label": { "zh": "记忆数据库", "en": "Memory Database" },
+          "resolve": { "fromSetting": "memoryDir" },
+          "consistency": "sqlite-wal",
+          "allowOutsideHome": true
+        },
+        {
+          "path": "cache",
+          "role": "cache"
+        }
+      ]
+    }
+  ]
+}

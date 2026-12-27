@@ -8,6 +8,18 @@ Every release entry explicitly states: `Protocol impact: none | schema-clarifica
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-27
+
+- **Protocol impact**: `new dataDirsVersion 3` (wire `dsh.dataDirsVersion` supports `[1, 2, 3]`; `1` and `2` remain unchanged).
+
+### Added
+- Wire protocol `v3` (`dsh.dataDirsVersion: 3`):
+  - `resolve.fromSetting`: host-proxied plugin setting key lookup (`1..64` char key or restricted dot-path, strictly scoped to the declaring plugin's own namespace, mutually exclusive with `from`/`key`).
+  - `consistency`: `"default" | "sqlite-wal"` for online consistent SQLite snapshots during export and stale `-wal`/`-shm` cleanup on restore.
+- CLI `--strict` credential exclusion heuristic (`declaration.missing-sensitive-exclude`) for directory-level `role: "config"` areas without an `include` whitelist.
+- `examples/v3/full-coverage-v3.json` and v3 conformance vectors across `01-schema`, `02-static-semantics`, and `03-resolution-and-safety`.
+- Automated version/protocol consistency check in `conformance/run-schema-suite.mjs`.
+
 ## [1.1.1] - 2026-12-27
 
 - **Protocol impact**: `none` (wire `dsh.dataDirsVersion` remains `[1, 2]`).

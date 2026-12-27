@@ -1,5 +1,6 @@
-export type SupportedDataDirsVersion = 1 | 2;
+export type SupportedDataDirsVersion = 1 | 2 | 3;
 export type AreaRoot = 'osHome' | 'dshHome';
+export type AreaConsistency = 'default' | 'sqlite-wal';
 export type AreaRole = 'config' | 'assets' | 'cache';
 export type AreaBackup = 'take' | 'skip';
 export type AreaLabel = string | Readonly<Record<string, string>>;
@@ -28,6 +29,7 @@ export interface ValidationResult {
 
 export interface ValidateDshObjectOptions {
   readonly packageName?: string;
+  readonly strict?: boolean;
 }
 
 export declare const SUPPORTED_DATA_DIRS_VERSIONS: readonly SupportedDataDirsVersion[];
@@ -43,5 +45,6 @@ export declare function normalizeAreaId(value: unknown): string | null;
 export declare function normalizeAreaLabel(value: unknown): AreaLabel | undefined;
 export declare function normalizeResolveFrom(value: unknown): string | null;
 export declare function hasUnsupportedGlobSyntax(pattern: string): boolean;
+export declare function isValidFromSettingKey(value: unknown): boolean;
 export declare function validateDshObject(dsh: unknown, options?: ValidateDshObjectOptions): ValidationResult;
-export declare function validateManifest(manifest: unknown): ValidationResult;
+export declare function validateManifest(manifest: unknown, options?: ValidateDshObjectOptions): ValidationResult;

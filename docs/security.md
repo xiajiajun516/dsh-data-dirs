@@ -12,7 +12,7 @@
 ## 2. Arbitrary Path Defenses
 
 ### 2.1 Strictly Relative `path` Values
-In both wire `v1` and `v2`, `package.json` `path` fields must be safe relative paths (no leading `/`, `\`, drive letters `C:`, UNC paths `\\server\share`, `~`, `.`, `..`, repeated `//`, trailing `/`, control characters/NUL, or reserved `@$` prefix). Direct absolute paths in `package.json` are forbidden in the public protocol.
+In wire `v1`, `v2`, and `v3`, `package.json` `path` fields must be safe relative paths (no leading `/`, `\`, drive letters `C:`, UNC paths `\\server\share`, `~`, `.`, `..`, repeated `//`, trailing `/`, control characters/NUL, or reserved `@$` prefix). Direct absolute paths in `package.json` are forbidden in the public protocol.
 
 ### 2.2 Forbidden Outside-Home Absolute Directories
 When `allowOutsideHome: true` (paired with `id` and `env`/`resolve`) resolves outside the user's home directory, consumers must reject drive roots, the user home directory itself, ancestors of user home, and OS/system directories (first path segment, case-insensitive comparison):
@@ -43,6 +43,8 @@ Segment boundaries apply: `storages` and `storages/foo` are forbidden; `storages
 ## 4. Symlinks, Junctions, `resolve`, and TOCTOU
 
 - **`resolve.from`**: Reads a single regular JSON file (≤ 64 KiB, one top-level key). Before reading, consumers must verify every segment via `lstat` + realpath fence inside user home. Any symlink, Windows junction/reparse point, escape, or unverifiable object **must** emit `resolve.unsafe-path` and skip the area **without** falling back to `path`.
+- **`resolve.fromSetting` (Wire v3)**: Proxied strictly by the host against **only the declaring plugin's own setting namespace** (never exposing raw `settings.yaml`, host settings, or other plugins' namespaces), and must reject prototype-pollution segments (`__proto__`, `constructor`, `prototype`). Resolved paths still undergo full root classification, forbidden-path rejection, and symlink/junction checks.
+- **SQLite WAL Snapshot & Restore (`consistency: "sqlite-wal"`, Wire v3)**: Consumers must open source databases read-only via an online backup API (skipping bare `-wal`/`-shm` sidecars) and, on restore, clean up stale `-wal`/`-shm` sidecars at the target prefix to prevent frame replay corruption.
 - **Directory scanning**: Consumers must not follow symlinks, Windows NTFS junctions, or directory reparse points (roots, ancestors, or subdirectories).
 - **Restore fencing**: Restore writes must re-verify target containment and reject symlink/junction traversal, as well as conflicting duplicate writes targeting the same physical path (`target-conflict`).
 - **Residual TOCTOU risk**: Single-shot `lstat`/`realpath` checks followed by `open`/`write` retain a classic time-of-check-to-time-of-use (TOCTOU) window. Handle-pinned traversal (`openat`/`O_NOFOLLOW`) is deferred as a future improvement.

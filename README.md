@@ -44,8 +44,8 @@ flowchart LR
 | Icon | Feature | In one line |
 |:---:|---|---|
 | 📜 | **Tool-Independent Spec** | Normative rules decoupled from any specific backup tool ([`SPECIFICATION.md`](./SPECIFICATION.md)) |
-| 🔀 | **Decoupled Versioning** | Wire protocol (`1`, `2`) is strictly independent from repo SemVer (`v1.1.1`) |
-| 📐 | **Dual Draft 2020-12 Schemas** | Validates full `dsh` object (`dataDirsVersion` ↔ `root`) or standalone `dataDirs` array |
+| 🔀 | **Decoupled Versioning** | Wire protocol (`1`, `2`, `3`) is strictly independent from repo SemVer (`v1.2.0`) |
+| 📐 | **Dual Draft 2020-12 Schemas** | Validates full `dsh` object (`dataDirsVersion` ↔ `root`/`fromSetting`/`consistency`) or standalone `dataDirs` array |
 | ⚡ | **Zero-Dependency CLI** | `npx dsh-data-dirs validate` runs offline with 0 runtime dependencies & CI `--strict`/`--json` modes |
 | 🌳 | **Nested Areas & Deduction** | `children[]` up to 5 levels deep with automatic parent-child deduction to prevent double packaging |
 | 🌍 | **Dynamic Paths (`env` / `resolve`)** | Supports env-var overrides and plugin config JSON lookup with `allowOutsideHome` + stable `id` |
@@ -58,10 +58,10 @@ flowchart LR
 
 | Track | Current Value | Meaning |
 |---|---|---|
-| **Specification & Package (SemVer)** | `v1.1.1` | Git tag & npm release version for specs, schemas, CLI, and conformance suite |
-| **Wire Protocol (`dsh.dataDirsVersion`)** | `1`, `2` | Integer written inside a plugin's `package.json` under `dsh` |
+| **Specification & Package (SemVer)** | `v1.2.0` | Git tag & npm release version for specs, schemas, CLI, and conformance suite |
+| **Wire Protocol (`dsh.dataDirsVersion`)** | `1`, `2`, `3` | Integer written inside a plugin's `package.json` under `dsh` |
 
-> ⚠️ Do **not** put this repository's SemVer tag (e.g. `1.1.1`) into `dsh.dataDirsVersion`. Valid wire values are **`1`** (default when omitted) and **`2`** (adds `root: "osHome" | "dshHome"`). See [Compatibility Policy](./docs/compatibility.md).
+> ⚠️ Do **not** put this repository's SemVer tag (e.g. `1.2.0`) into `dsh.dataDirsVersion`. Valid wire values are **`1`** (default when omitted), **`2`** (adds `root: "osHome" | "dshHome"`), and **`3`** (adds `resolve.fromSetting` and `consistency: "default" | "sqlite-wal"`). See [Compatibility Policy](./docs/compatibility.md).
 
 ---
 

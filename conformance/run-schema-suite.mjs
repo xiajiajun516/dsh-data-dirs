@@ -14,7 +14,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
-import { validateDshObject as validateDshOffline } from '../src/index.mjs';
+import { SUPPORTED_DATA_DIRS_VERSIONS, validateDshObject as validateDshOffline } from '../src/index.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ZERO_WIDTH_RE = /[\u200B\u200C\u200D\u2060\uFEFF]/;
@@ -172,7 +172,7 @@ async function main() {
   }
 
   let examplesRun = 0;
-  for (const sub of ['examples/v1', 'examples/v2']) {
+  for (const sub of ['examples/v1', 'examples/v2', 'examples/v3']) {
     const files = await listJsonFiles(sub);
     for (const file of files) {
       examplesRun += 1;
@@ -183,11 +183,28 @@ async function main() {
       if (!validateDataDirs(doc.dataDirs)) {
         failures.push(`Example failed data-dirs schema (${file}): ${formatErrors(validateDataDirs.errors)}`);
       }
-      const res = validateDshOffline(doc);
+      const res = validateDshOffline(doc, sub === 'examples/v3' ? { strict: true } : undefined);
       if (!res.ok || res.warnings.length > 0) {
         failures.push(
           `Example failed zero-dep validator (${file}): ${res.diagnostics.map((d) => `${d.severity}:${d.code}:${d.field}`).join('; ')}`,
         );
+      }
+    }
+  }
+
+  const pkg = await readJson('package.json');
+  const changelog = await fs.readFile(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+  if (!changelog.includes(`## [${pkg.version}]`)) {
+    failures.push(`CHANGELOG.md missing release section "## [${pkg.version}]"`);
+  }
+  for (const docFile of ['README.md', 'README.zh-CN.md', 'docs/compatibility.md']) {
+    const text = await fs.readFile(path.join(ROOT, docFile), 'utf8');
+    if (!text.includes(`v${pkg.version}`)) {
+      failures.push(`${docFile} does not reference current package version v${pkg.version}`);
+    }
+    for (const v of SUPPORTED_DATA_DIRS_VERSIONS) {
+      if (!new RegExp(`\\b${v}\\b`).test(text)) {
+        failures.push(`${docFile} does not mention supported protocol version ${v}`);
       }
     }
   }
