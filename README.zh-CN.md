@@ -8,7 +8,7 @@ DeepSeek Harness（DSH）生态中 **`dsh.dataDirs`** 插件数据目录声明�
 
 | 版本轨道 | 当前值 | 含义 |
 |---|---|---|
-| **规范仓库版本（Repo SemVer）** | `v1.0.0` | 本仓库规范、Schema 与一致性测试套件的 Git Tag 版本 |
+| **规范仓库版本（Repo SemVer）** | `v1.1.0` | 本仓库规范、Schema、CLI 与一致性测试套件的 Git Tag 版本 |
 | **协议版本（`dsh.dataDirsVersion`）** | `1`、`2` | 写在插件 `package.json` 的 `dsh` 对象下的整数 |
 
 > 请**不要**将本仓库的 SemVer 标签写入 `dsh.dataDirsVersion`。当前有效的协议版本值为 `1`（省略时默认）与 `2`（新增 `root: "osHome" | "dshHome"`）。详见 [兼容性政策](./docs/compatibility.md)。
@@ -37,6 +37,30 @@ DeepSeek Harness（DSH）生态中 **`dsh.dataDirs`** 插件数据目录声明�
 
 推荐使用 [`schema/dsh-object.schema.json`](./schema/dsh-object.schema.json) 校验完整 `dsh` 对象（含 `dataDirsVersion` ↔ `root` 联动约束）；若仅校验 `dataDirs` 数组片段，请使用 [`schema/data-dirs.schema.json`](./schema/data-dirs.schema.json)。
 
+## 离线 CLI 与编程校验 API
+
+`dsh-data-dirs` 提供**零运行时依赖**的离线校验 CLI，覆盖 Layer 1（JSON Schema 结构与版本联动）与 Layer 2（静态语义、`$DSH_HOME` 控制面禁认领路径、嵌套深度、重复 `id`、父级 `exclude` 冲突与区域上限）：
+
+```bash
+# 校验当前目录 ./package.json
+npx dsh-data-dirs validate
+
+# 严格模式校验指定插件 manifest，并输出机器可读 JSON
+npx dsh-data-dirs validate path/to/package.json --strict --json
+
+# 直接校验独立 "dsh" 对象 JSON 文件
+npx dsh-data-dirs validate examples/v2/full-coverage.json --dsh-only
+```
+
+退出码：`0` 校验通过，`1` 声明不合法（或开启 `--strict` 时存在 warning），`2` 参数、读盘或 JSON 解析错误。
+
+编程 API（ESM + TypeScript 类型声明）：
+
+```js
+import { validateManifest, validateDshObject } from 'dsh-data-dirs';
+import dshObjectSchema from 'dsh-data-dirs/schema/dsh-object.schema.json' with { type: 'json' };
+```
+
 ## 四条安全不变量
 
 1. **声明目录 ≠ 获得文件访问授权**：消费者必须在恢复时执行本机白名单与用户确认。
@@ -52,6 +76,9 @@ DeepSeek Harness（DSH）生态中 **`dsh.dataDirs`** 插件数据目录声明�
 |---|---|
 | [`SPECIFICATION.md`](./SPECIFICATION.md) | **规范性权威**协议正文（英文） |
 | [`SPECIFICATION.zh-CN.md`](./SPECIFICATION.zh-CN.md) | 官方同步中文翻译 |
+| [`bin/dsh-data-dirs.mjs`](./bin/dsh-data-dirs.mjs) | 零依赖离线校验 CLI（`npx dsh-data-dirs validate`） |
+| [`src/`](./src/index.mjs) | 零依赖校验器内核（`validateManifest`、`validateDshObject`） |
+| [`types/index.d.ts`](./types/index.d.ts) | 编程 API 的 TypeScript 类型声明 |
 | [`schema/dsh-object.schema.json`](./schema/dsh-object.schema.json) | `dsh` 对象 Draft 2020-12 Schema（含版本与 `root` 条件约束） |
 | [`schema/data-dirs.schema.json`](./schema/data-dirs.schema.json) | `dataDirs` 数组 Draft 2020-12 Schema |
 | [`examples/`](./examples/README.md) | 经过校验的 v1 与 v2 示例声明 |
@@ -73,7 +100,7 @@ npm ci
 npm test
 ```
 
-`npm test` 会使用 Ajv（Draft 2020-12）编译双 Schema 与测试套件元 Schema、校验全部一致性测试套件文件、执行 `conformance/01-schema/` 与 `examples/`，并检查全部相对 Markdown 链接。
+`npm test` 会使用 Ajv（Draft 2020-12）编译双 Schema 与测试套件元 Schema、将 Layer 1（`01-schema/`）与零依赖校验器交叉核验、直接执行 Layer 2（`02-static-semantics/`）与 `examples/`、运行 CLI 单测（`test/cli.test.mjs`），并检查全部相对 Markdown 链接。
 
 ## 参考实现
 

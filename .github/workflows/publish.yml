@@ -1,0 +1,116 @@
+name: Publish to npm
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Update npm to latest
+        # npm trusted publishing (OIDC) requires npm >= 11.5.1.
+        run: npm install -g npm@latest
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run conformance suites and CLI tests
+        run: npm test
+
+      - name: Tag guard
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          set -euo pipefail
+          if ! printf '%s' "$GITHUB_REF_NAME" | grep -Eq '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(alpha|beta|rc)\.[1-9][0-9]*)?$'; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match vX.Y.Z or vX.Y.Z-(alpha|beta|rc).N"
+            exit 1
+          fi
+          PKG=$(node -p 'require("./package.json").version')
+          if [ "v$PKG" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $PKG"
+            exit 1
+          fi
+
+      - name: CHANGELOG guard
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            VER="${GITHUB_REF_NAME#v}"
+          else
+            VER=$(node -p 'require("./package.json").version')
+          fi
+          node -e '
+            const fs = require("node:fs");
+            const ver = process.argv[1];
+            const text = fs.readFileSync("CHANGELOG.md", "utf8");
+            const escaped = ver.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            const re = new RegExp(`^## \\[${escaped}\\](?:\\s+-\\s+\\S+)?\\s*$`, "m");
+            const m = re.exec(text);
+            if (!m) {
+              console.error(`::error::CHANGELOG.md is missing section ## [${ver}]`);
+              process.exit(1);
+            }
+            const rest = text.slice(m.index + m[0].length);
+            const next = rest.search(/^## \[/m);
+            const section = (next === -1 ? rest : rest.slice(0, next)).trim();
+            if (!section) {
+              console.error(`::error::CHANGELOG.md section ## [${ver}] is empty`);
+              process.exit(1);
+            }
+          ' "$VER"
+
+      - name: Pack tarball
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          npm pack --pack-destination dist
+
+      - name: Publish to npm
+        env:
+          NPM_TOKEN_OVERRIDE: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -n "${NPM_TOKEN_OVERRIDE:-}" ]; then
+            export NODE_AUTH_TOKEN="$NPM_TOKEN_OVERRIDE"
+            npm publish --access public
+          else
+            npm publish --access public --provenance
+          fi
+
+      - name: Create GitHub Release (tag-triggered only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VER="${GITHUB_REF_NAME#v}"
+          node -e '
+            const fs = require("node:fs");
+            const ver = process.argv[1];
+            const text = fs.readFileSync("CHANGELOG.md", "utf8");
+            const escaped = ver.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            const re = new RegExp(`^## \\[${escaped}\\](?:\\s+-\\s+\\S+)?\\s*$`, "m");
+            const m = re.exec(text);
+            const rest = text.slice(m.index + m[0].length);
+            const next = rest.search(/^## \[/m);
+            const section = (next === -1 ? rest : rest.slice(0, next)).trim();
+            fs.writeFileSync("/tmp/release-notes.md", section + "\n");
+          ' "$VER"
+          gh release create "$GITHUB_REF_NAME" dist/dsh-data-dirs-*.tgz \
+            --title "dsh-data-dirs $GITHUB_REF_NAME" \
+            --notes-file /tmp/release-notes.md

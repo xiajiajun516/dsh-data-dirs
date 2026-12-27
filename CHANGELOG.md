@@ -8,6 +8,22 @@ Every release entry explicitly states: `Protocol impact: none | schema-clarifica
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-27
+
+- **Protocol impact**: `none` (wire `dsh.dataDirsVersion` remains `[1, 2]`; no schema semantics changed).
+
+### Added
+- Zero-runtime-dependency offline validator core (`src/validator.mjs`, `src/index.mjs`) with TypeScript declarations (`types/index.d.ts`), implementing both Layer 1 structural validation and Layer 2 static semantics (`id` uniqueness, nesting depth ≤ 5, parent literal `exclude` conflicts, `@$` reserved prefix, direct absolute path refusal, `$DSH_HOME` forbidden control-plane claims, and per-package 100-area cap).
+- Standalone npm CLI binary `bin/dsh-data-dirs.mjs` (`npx dsh-data-dirs validate [file] [--json] [--strict] [--dsh-only]`) with exit codes `0` (valid), `1` (invalid / strict warning), and `2` (CLI / I/O / parse error).
+- Subpath exports for `./schema/dsh-object.schema.json` and `./schema/data-dirs.schema.json`.
+- CLI and API unit tests (`test/cli.test.mjs`).
+- GitHub Actions release workflow (`.github/workflows/publish.yml`) supporting npm Trusted Publishing (OIDC) with optional `NPM_TOKEN` fallback, tag/CHANGELOG guards, and GitHub Release creation.
+
+### Changed
+- Conformance runner (`conformance/run-schema-suite.mjs`) now cross-checks Layer 1 (`01-schema/`) against the zero-dependency validator, executes all Layer 2 (`02-static-semantics/`) test cases directly, and validates `examples/` with zero warnings.
+- CI workflow (`.github/workflows/ci.yml`) now also runs `npm pack --dry-run`.
+- Removed `"private": true` from `package.json` to enable npm publishing.
+
 ## [1.0.0] - 2026-12-25
 
 - **Protocol impact**: `none` (initial standalone extraction from `xiajiajun516/dsh-config-manager@5eaac9b2` / `v0.18.0`; wire `dsh.dataDirsVersion` remains `[1, 2]`).

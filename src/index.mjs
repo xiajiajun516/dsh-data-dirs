@@ -1,0 +1,16 @@
+export {
+  SUPPORTED_DATA_DIRS_VERSIONS,
+  MAX_DECLARED_AREAS_PER_PACKAGE,
+  MAX_DECLARED_NESTING_DEPTH,
+  KNOWN_DECLARED_AREA_KEYS,
+  FORBIDDEN_DSH_HOME_PATHS,
+  isSupportedDataDirsVersion,
+  isForbiddenDshHomeRel,
+  normalizeDeclaredRel,
+  normalizeAreaId,
+  normalizeAreaLabel,
+  normalizeResolveFrom,
+  hasUnsupportedGlobSyntax,
+  validateDshObject,
+  validateManifest,
+} from './validator.mjs';

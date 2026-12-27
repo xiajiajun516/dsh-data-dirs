@@ -14,6 +14,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
+import { validateDshObject as validateDshOffline } from '../src/index.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ZERO_WIDTH_RE = /[\u200B\u200C\u200D\u2060\uFEFF]/;
@@ -73,6 +74,7 @@ async function main() {
   let totalSuites = 0;
   let totalCases = 0;
   let schemaCasesRun = 0;
+  let semanticCasesRun = 0;
 
   for (const layer of LAYERS) {
     const files = await listJsonFiles(path.join('conformance', layer));
@@ -103,6 +105,13 @@ async function main() {
                   (actual ? '' : ` (${formatErrors(validateDshObject.errors)})`),
               );
             }
+            const validatorRes = validateDshOffline(tc.input.dsh, { packageName: tc.input.packageName });
+            if (validatorRes.ok !== tc.expect.schemaValid) {
+              failures.push(
+                `[${file} :: ${tc.id}] zero-dep validator ok expected ${tc.expect.schemaValid}, got ${validatorRes.ok}` +
+                  (validatorRes.ok ? '' : ` (${validatorRes.errors.map((e) => `${e.code}:${e.field}`).join('; ')})`),
+              );
+            }
           }
           if (typeof tc.expect.arraySchemaValid === 'boolean') {
             const arr = tc.input.dsh && typeof tc.input.dsh === 'object' ? tc.input.dsh.dataDirs : undefined;
@@ -112,6 +121,49 @@ async function main() {
                 `[${file} :: ${tc.id}] data-dirs arraySchemaValid expected ${tc.expect.arraySchemaValid}, got ${actual}` +
                   (actual ? '' : ` (${formatErrors(validateDataDirs.errors)})`),
               );
+            }
+          }
+        }
+
+        if (layer === '02-static-semantics') {
+          semanticCasesRun += 1;
+          const res = validateDshOffline(tc.input.dsh, { packageName: tc.input.packageName });
+          if (typeof tc.expect.offlineValid === 'boolean' && res.ok !== tc.expect.offlineValid) {
+            failures.push(
+              `[${file} :: ${tc.id}] offlineValid expected ${tc.expect.offlineValid}, got ${res.ok}` +
+                ` (diags: ${res.diagnostics.map((d) => `${d.severity}:${d.code}`).join(', ') || 'none'})`,
+            );
+          }
+          if (typeof tc.expect.validAreaCount === 'number' && res.areas !== tc.expect.validAreaCount) {
+            failures.push(
+              `[${file} :: ${tc.id}] validAreaCount expected ${tc.expect.validAreaCount}, got ${res.areas}`,
+            );
+          }
+          if (typeof tc.expect.areasTruncated === 'number' && res.areasTruncated !== tc.expect.areasTruncated) {
+            failures.push(
+              `[${file} :: ${tc.id}] areasTruncated expected ${tc.expect.areasTruncated}, got ${res.areasTruncated}`,
+            );
+          }
+          const diagSpec = tc.expect.diagnostics;
+          if (diagSpec) {
+            const minSev = diagSpec.minSeverity;
+            const matchesSeverity = (sev) => {
+              if (!minSev || minSev === 'warning') return sev === 'warning' || sev === 'error';
+              return sev === 'error';
+            };
+            for (const reqCode of diagSpec.requiredCodes ?? []) {
+              const found = res.diagnostics.some((d) => d.code === reqCode && matchesSeverity(d.severity));
+              if (!found) {
+                failures.push(
+                  `[${file} :: ${tc.id}] missing required diagnostic "${reqCode}" (minSeverity=${minSev ?? 'warning'}); ` +
+                    `got [${res.diagnostics.map((d) => `${d.severity}:${d.code}`).join(', ')}]`,
+                );
+              }
+            }
+            for (const forbCode of diagSpec.forbiddenCodes ?? []) {
+              if (res.diagnostics.some((d) => d.code === forbCode)) {
+                failures.push(`[${file} :: ${tc.id}] unexpected forbidden diagnostic "${forbCode}"`);
+              }
             }
           }
         }
@@ -130,6 +182,12 @@ async function main() {
       }
       if (!validateDataDirs(doc.dataDirs)) {
         failures.push(`Example failed data-dirs schema (${file}): ${formatErrors(validateDataDirs.errors)}`);
+      }
+      const res = validateDshOffline(doc);
+      if (!res.ok || res.warnings.length > 0) {
+        failures.push(
+          `Example failed zero-dep validator (${file}): ${res.diagnostics.map((d) => `${d.severity}:${d.code}:${d.field}`).join('; ')}`,
+        );
       }
     }
   }
@@ -173,7 +231,7 @@ async function main() {
   }
 
   process.stdout.write(
-    `OK: 3 schemas compiled; ${totalSuites} suites (${totalCases} cases, ${schemaCasesRun} executed via Ajv); ${examplesRun} examples validated; ${linksChecked} relative Markdown links checked across ${mdFiles.length} files.\n`,
+    `OK: 3 schemas compiled; ${totalSuites} suites (${totalCases} cases, ${schemaCasesRun} schema via Ajv + zero-dep cross-check, ${semanticCasesRun} static-semantic executed); ${examplesRun} examples validated; ${linksChecked} relative Markdown links checked across ${mdFiles.length} files.\n`,
   );
 }
 

@@ -8,7 +8,7 @@ The canonical, tool-independent specification, JSON Schemas, and language-agnost
 
 | Track | Current Value | Meaning |
 |---|---|---|
-| **Specification Release (Repo SemVer)** | `v1.0.0` | Git tag version for this repository's spec, schemas, and conformance suite |
+| **Specification Release (Repo SemVer)** | `v1.1.0` | Git tag version for this repository's spec, schemas, CLI, and conformance suite |
 | **Wire Protocol (`dsh.dataDirsVersion`)** | `1`, `2` | Integer written inside a plugin's `package.json` under `dsh` |
 
 > Do **not** put this repository's SemVer tag into `dsh.dataDirsVersion`. Valid wire values are currently `1` (default when omitted) and `2` (adds `root: "osHome" | "dshHome"`). See [Compatibility Policy](./docs/compatibility.md).
@@ -37,6 +37,30 @@ Add `dsh.dataDirs` to your plugin's `package.json`:
 
 Use [`schema/dsh-object.schema.json`](./schema/dsh-object.schema.json) to validate the `dsh` object (including `dataDirsVersion` ↔ `root` linkage), or [`schema/data-dirs.schema.json`](./schema/data-dirs.schema.json) when validating only the `dataDirs` array.
 
+## Offline CLI & Programmatic Validator
+
+`dsh-data-dirs` ships a **zero-runtime-dependency** CLI covering both Layer 1 (JSON Schema structure & version linkage) and Layer 2 (static semantics, `$DSH_HOME` reserved paths, nesting depth, duplicate IDs, parent `exclude` conflicts, and area cap):
+
+```bash
+# Validate ./package.json
+npx dsh-data-dirs validate
+
+# Validate a specific plugin manifest with strict warnings and JSON output
+npx dsh-data-dirs validate path/to/package.json --strict --json
+
+# Validate a standalone "dsh" object file
+npx dsh-data-dirs validate examples/v2/full-coverage.json --dsh-only
+```
+
+Exit codes: `0` valid, `1` invalid declaration (or warnings with `--strict`), `2` CLI argument / file I/O / JSON parse error.
+
+Programmatic usage (ESM + TypeScript declarations):
+
+```js
+import { validateManifest, validateDshObject } from 'dsh-data-dirs';
+import dshObjectSchema from 'dsh-data-dirs/schema/dsh-object.schema.json' with { type: 'json' };
+```
+
 ## Security Invariants
 
 1. **Declaring a directory ≠ granting file access**: consumers must enforce local allowlists and user confirmation on restore.
@@ -52,6 +76,9 @@ See [Security Model](./docs/security.md) for full details.
 |---|---|
 | [`SPECIFICATION.md`](./SPECIFICATION.md) | **Normative** protocol specification (English, canonical) |
 | [`SPECIFICATION.zh-CN.md`](./SPECIFICATION.zh-CN.md) | Official synchronized Chinese translation |
+| [`bin/dsh-data-dirs.mjs`](./bin/dsh-data-dirs.mjs) | Zero-dependency offline CLI validator (`npx dsh-data-dirs validate`) |
+| [`src/`](./src/index.mjs) | Zero-dependency validator core (`validateManifest`, `validateDshObject`) |
+| [`types/index.d.ts`](./types/index.d.ts) | TypeScript type declarations for programmatic API |
 | [`schema/dsh-object.schema.json`](./schema/dsh-object.schema.json) | Draft 2020-12 Schema for the `dsh` object (`dataDirsVersion` + `dataDirs`) |
 | [`schema/data-dirs.schema.json`](./schema/data-dirs.schema.json) | Draft 2020-12 Schema for the `dataDirs` array |
 | [`examples/`](./examples/README.md) | Validated v1 and v2 declaration examples |
@@ -73,7 +100,7 @@ npm ci
 npm test
 ```
 
-`npm test` compiles both JSON Schemas and the conformance meta-schema with Ajv (Draft 2020-12), validates all conformance suite files, executes `conformance/01-schema/` and `examples/`, and checks relative Markdown links.
+`npm test` compiles both JSON Schemas and the conformance meta-schema with Ajv (Draft 2020-12), cross-checks Layer 1 (`01-schema/`) against the zero-dependency validator, executes Layer 2 (`02-static-semantics/`) and `examples/`, runs CLI tests (`test/cli.test.mjs`), and checks relative Markdown links.
 
 ## Reference Consumer
 

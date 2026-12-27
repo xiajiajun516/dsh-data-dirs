@@ -7,7 +7,7 @@ This directory provides a tool- and language-independent conformance test suite 
 | Directory | Environment Needed | Scope | CI Status in This Repo |
 |---|---|---|---|
 | [`01-schema/`](./01-schema/) | JSON Schema Draft 2020-12 only | `dsh-object.schema.json` (incl. `dataDirsVersion` ↔ `root` linkage & sibling keys) and `data-dirs.schema.json` | Executed directly by `ajv` on every CI run |
-| [`02-static-semantics/`](./02-static-semantics/) | None (pure declaration input) | Tree-wide `id` uniqueness, nesting depth ≤ 5, parent literal `exclude` conflicts, `$DSH_HOME` forbidden claims, caps, diagnostic codes | Validated against `suite.schema.json`; executed by each consumer |
+| [`02-static-semantics/`](./02-static-semantics/) | None (pure declaration input) | Tree-wide `id` uniqueness, nesting depth ≤ 5, parent literal `exclude` conflicts, `$DSH_HOME` forbidden claims, caps, diagnostic codes | Executed directly by the zero-dependency validator on every CI run |
 | [`03-resolution-and-safety/`](./03-resolution-and-safety/) | Declarative virtual `context` (real OS links marked `requiresFs: true`) | `env` precedence & failure strategies, `resolve` normal vs. security failures, glob matching, parent deduction, overlap detection, forbidden paths, symlink/junction guards | Validated against `suite.schema.json`; executed by each consumer |
 
 ## Suite File Format
