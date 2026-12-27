@@ -8,6 +8,13 @@ Every release entry explicitly states: `Protocol impact: none | schema-clarifica
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-27
+
+- **Protocol impact**: `none` (wire `dsh.dataDirsVersion` remains `[1, 2]`).
+
+### Changed
+- Published via GitHub Actions OIDC Trusted Publishing with npm provenance attestation (`--provenance`) and attached release tarball.
+
 ## [1.1.0] - 2026-12-27
 
 - **Protocol impact**: `none` (wire `dsh.dataDirsVersion` remains `[1, 2]`; no schema semantics changed).
