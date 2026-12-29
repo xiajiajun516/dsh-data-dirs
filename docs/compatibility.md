@@ -1,5 +1,7 @@
 # Compatibility Policy & Versioning
 
+**English** · [简体中文](./compatibility.zh-CN.md)
+
 ## 1. Three-Track Decoupled Versioning
 
 | Track | Carrier | Current Value | Upgrade Rules |
@@ -10,10 +12,14 @@
 
 > Do not write this repository's SemVer tag (e.g., `v1.0.0`) into `dsh.dataDirsVersion`.
 
+For protocol evolution milestones and provenance from `dsh-config-manager`, see [Protocol Evolution & Provenance History](./history.md).
+
 ## 2. Formal Compatibility Policy
 
-1. **Must new consumers support both v1 and v2?** Not strictly mandated for all historical versions, but currently **strongly recommended** because all released external plugins as of 2026-12-25 declare `v1`. Every consumer **must** explicitly declare which `dataDirsVersion` integers it supports and reject unsupported versions with `unsupported-protocol-version` (fail-closed).
-2. **How must a v2 consumer handle v1 declarations?** Strictly under v1 semantics: omitted `dataDirsVersion` defaults to `1`; `root` is illegal in v1 (`root-requires-v2` offline, ignored at runtime); dynamic `env`/`resolve` results do **not** apply v2's `dshHome` physical-containment reclassification.
+1. **Must new consumers support v1, v2, and v3?** Not strictly mandated for all historical versions, but supporting `1`, `2`, and `3` is currently **strongly recommended** because released external plugins declare `v1` and newer plugins adopt `v2`/`v3`. Every consumer **must** explicitly declare which `dataDirsVersion` integers it supports and reject unsupported versions with `unsupported-protocol-version` (fail-closed).
+2. **How must a v3 consumer handle v1 and v2 declarations?** Strictly under each declaration's own version semantics:
+   - **v1** (or omitted `dataDirsVersion`): `root`, `resolve.fromSetting`, and `consistency` are illegal offline (`root-requires-v2`, `from-setting-requires-v3`, `consistency-requires-v3`); dynamic `env`/`resolve` results do **not** apply v2+ `dshHome` physical-containment reclassification.
+   - **v2**: `root` and v2+ `dshHome` physical-containment reclassification are enabled; `resolve.fromSetting` and `consistency` are illegal offline (`from-setting-requires-v3`, `consistency-requires-v3`).
 3. **May a single plugin declare multiple protocol versions simultaneously?** **No.** A `package.json` `dsh` object carries at most one integer `dataDirsVersion`.
 4. **How do optional fields remain forward-compatible?** Any new field that affects security boundaries, path roots, or collection/exclusion scope **must** increment `dsh.dataDirsVersion` so older consumers fail closed instead of mis-collecting data. Non-security advisory metadata should live in a future RFC-defined extension namespace (e.g., `x-*` or `extensions`), not as arbitrary top-level area keys.
 5. **How are fields deprecated?** Three stages: mark `Deprecated` (keep parsing and vectors) → retain across at least one subsequent `dataDirsVersion` transition window → remove only in a new `dataDirsVersion`. Frozen wire versions never remove fields retroactively.
@@ -39,3 +45,12 @@ That URI is retired because `dsh.deepseek.com` is not controlled by this reposit
 
 - `https://github.com/xiajiajun516/dsh-data-dirs/schemas/v1/data-dirs.schema.json`
 - `https://github.com/xiajiajun516/dsh-data-dirs/schemas/v1/dsh-object.schema.json`
+
+## 5. Validator API & CLI Strict Mode Contract
+
+Starting after `v1.2.0` (`Protocol impact: none`), the programmatic API (`validateDshObject` and `validateManifest`) and the CLI (`dsh-data-dirs validate --strict`) share a single strict-mode contract:
+
+- **Default mode (`strict` omitted or `false`)**: `ok` is `errors.length === 0`. Warnings are returned in `warnings` and `diagnostics` without failing validation (100% backward compatible).
+- **Strict mode (`strict: true` / `--strict`)**: `ok` is `errors.length === 0 && warnings.length === 0`. Any warning causes `ok: false` (and CLI exit code `1`).
+
+*(In `v1.2.0`, passing `{ strict: true }` to the programmatic API enabled strict-only warning checks such as `declaration.missing-sensitive-exclude` while leaving `ok: true` when `errors` was empty; callers that previously checked `warnings.length === 0` manually remain compatible.)*

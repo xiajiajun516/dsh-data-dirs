@@ -29,6 +29,7 @@ export interface ValidationResult {
 
 export interface ValidateDshObjectOptions {
   readonly packageName?: string;
+  /** When true, warnings also cause `ValidationResult.ok` to be `false` (matching CLI `--strict`). */
   readonly strict?: boolean;
 }
 

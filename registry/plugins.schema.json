@@ -1,0 +1,409 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/xiajiajun516/dsh-data-dirs/schemas/v1/registry-plugins.schema.json",
+  "title": "dsh-data-dirs Public Plugin Registry",
+  "description": "Schema for registry/plugins.json storing deterministic, statically verified plugin metadata, verification evidence, and immutable lastVerified snapshots. Excludes transient runtime cache/debug state.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "validatorVersion", "upstreamCatalogs", "plugins"],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "validatorVersion": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$"
+    },
+    "upstreamCatalogs": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/UpstreamCatalogState"
+      }
+    },
+    "plugins": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/PluginRecord"
+      }
+    }
+  },
+  "$defs": {
+    "RepoSlug": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 200,
+      "pattern": "^(?!\\.{1,2}/)(?!.*/\\.{1,2}$)[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+    },
+    "PluginId": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 460,
+      "pattern": "^[a-z0-9_.-]+/[a-z0-9_.-]+(?::[A-Za-z0-9._/-]+)?$"
+    },
+    "ManifestPath": {
+      "type": "string",
+      "minLength": 12,
+      "maxLength": 256,
+      "pattern": "^(?!\\s)(?!/)(?!.*\\\\)(?!.*//)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*(?:^|/)\\.(?:/|$))(?!.*\\s$)(?:[^\\u0000-\\u001f\\u007f?#]+/)*package\\.json$"
+    },
+    "SourceName": {
+      "type": "string",
+      "enum": ["seed", "community", "awesome-dsh-plugin", "github-search"]
+    },
+    "LocalizedSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "en": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "zh": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      }
+    },
+    "UpstreamCatalogState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["catalogVersion", "catalogSha", "pluginsJsonSha256"],
+      "properties": {
+        "catalogVersion": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "catalogSha": {
+          "type": ["string", "null"],
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "pluginsJsonSha256": {
+          "type": ["string", "null"],
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "DeclaredDirSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "root", "role", "childCount"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "root": {
+          "type": "string",
+          "enum": ["osHome", "dshHome"]
+        },
+        "role": {
+          "type": "string",
+          "enum": ["config", "assets", "cache"]
+        },
+        "childCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "ValidationErrorSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "field", "path"],
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "field": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "path": {
+          "type": "string",
+          "maxLength": 256
+        }
+      }
+    },
+    "VerificationEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repo",
+        "defaultBranch",
+        "commitSha",
+        "manifestPath",
+        "manifestUrl",
+        "manifestSha256",
+        "manifestBytes",
+        "latestTag",
+        "validatorVersion",
+        "verifiedAt",
+        "trackingUrl"
+      ],
+      "properties": {
+        "repo": {
+          "$ref": "#/$defs/RepoSlug"
+        },
+        "defaultBranch": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "commitSha": {
+          "type": ["string", "null"],
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "manifestPath": {
+          "$ref": "#/$defs/ManifestPath"
+        },
+        "manifestUrl": {
+          "type": ["string", "null"],
+          "pattern": "^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/blob/[a-f0-9]{40}/.+$"
+        },
+        "manifestSha256": {
+          "type": ["string", "null"],
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "manifestBytes": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "latestTag": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "validatorVersion": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$"
+        },
+        "verifiedAt": {
+          "type": ["string", "null"],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$"
+        },
+        "trackingUrl": {
+          "type": ["string", "null"],
+          "pattern": "^https://github\\.com/.+$"
+        }
+      }
+    },
+    "LastVerifiedSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commitSha",
+        "manifestPath",
+        "manifestSha256",
+        "protocolVersion",
+        "areaCount",
+        "validatorVersion",
+        "verifiedAt"
+      ],
+      "properties": {
+        "commitSha": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "manifestPath": {
+          "$ref": "#/$defs/ManifestPath"
+        },
+        "manifestSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "protocolVersion": {
+          "type": "integer",
+          "enum": [1, 2, 3]
+        },
+        "areaCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "validatorVersion": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$"
+        },
+        "verifiedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$"
+        }
+      }
+    },
+    "PluginRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "repo",
+        "repoUrl",
+        "packageName",
+        "status",
+        "verificationLevel",
+        "endToEndTested",
+        "protocolVersion",
+        "declaredDirs",
+        "areaCount",
+        "strictPassed",
+        "warningCount",
+        "strictWarningCount",
+        "errors",
+        "staleReason",
+        "source",
+        "discoveredBy",
+        "upstreamCategory",
+        "summary",
+        "evidence",
+        "lastVerified"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/PluginId"
+        },
+        "repo": {
+          "$ref": "#/$defs/RepoSlug"
+        },
+        "repoUrl": {
+          "type": "string",
+          "pattern": "^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+        },
+        "packageName": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "maxLength": 214
+        },
+        "status": {
+          "type": "string",
+          "enum": ["discovered", "verified", "rejected", "stale"]
+        },
+        "verificationLevel": {
+          "type": "string",
+          "enum": ["static-only", "none"]
+        },
+        "endToEndTested": {
+          "const": false
+        },
+        "protocolVersion": {
+          "type": ["integer", "null"],
+          "enum": [1, 2, 3, null]
+        },
+        "declaredDirs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DeclaredDirSummary"
+          }
+        },
+        "areaCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "strictPassed": {
+          "type": "boolean"
+        },
+        "warningCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "strictWarningCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "errors": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/ValidationErrorSummary"
+          }
+        },
+        "staleReason": {
+          "type": ["string", "null"],
+          "enum": ["repo-not-found", "manifest-not-found", "fetch-unreachable", null]
+        },
+        "source": {
+          "$ref": "#/$defs/SourceName"
+        },
+        "discoveredBy": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/SourceName"
+          }
+        },
+        "upstreamCategory": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "summary": {
+          "oneOf": [
+            { "$ref": "#/$defs/LocalizedSummary" },
+            { "type": "null" }
+          ]
+        },
+        "evidence": {
+          "$ref": "#/$defs/VerificationEvidence"
+        },
+        "lastVerified": {
+          "oneOf": [
+            { "$ref": "#/$defs/LastVerifiedSnapshot" },
+            { "type": "null" }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "status": { "const": "verified" } },
+            "required": ["status"]
+          },
+          "then": {
+            "properties": {
+              "verificationLevel": { "const": "static-only" },
+              "protocolVersion": { "type": "integer", "enum": [1, 2, 3] },
+              "areaCount": { "type": "integer", "minimum": 1 },
+              "errors": { "type": "array", "maxItems": 0 },
+              "staleReason": { "type": "null" },
+              "lastVerified": { "type": "object" }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "status": { "const": "stale" } },
+            "required": ["status"]
+          },
+          "then": {
+            "properties": {
+              "staleReason": { "type": "string", "enum": ["repo-not-found", "manifest-not-found", "fetch-unreachable"] },
+              "lastVerified": { "type": "object" }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "status": { "const": "discovered" } },
+            "required": ["status"]
+          },
+          "then": {
+            "properties": {
+              "verificationLevel": { "const": "none" },
+              "staleReason": { "type": "null" },
+              "lastVerified": { "type": "null" }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

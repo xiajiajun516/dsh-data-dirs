@@ -16,6 +16,8 @@ import path from 'node:path';
 import { validateDshObject, validateManifest } from '../src/index.mjs';
 
 const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+const DEFAULT_MAX_FILE_BYTES = 1024 * 1024;
+const MAX_ALLOWED_FILE_BYTES = 16 * 1024 * 1024;
 
 function printHelp() {
   process.stdout.write(`dsh-data-dirs v${pkg.version} — Offline validator for dsh.dataDirs declarations
@@ -25,14 +27,15 @@ Usage:
   dsh-data-dirs [file] [options]
 
 Arguments:
-  file          Path to package.json (default: ./package.json)
+  file              Path to package.json (default: ./package.json)
 
 Options:
-  --json        Emit machine-readable JSON output to stdout
-  --strict      Treat warnings as errors (exit code 1)
-  --dsh-only    Validate a standalone "dsh" object JSON file instead of package.json
-  -h, --help    Show this help message
-  -v, --version Show version number
+  --json            Emit machine-readable JSON output to stdout
+  --strict          Treat warnings as errors (exit code 1)
+  --dsh-only        Validate a standalone "dsh" object JSON file instead of package.json
+  --max-bytes <n>   Maximum input file size in bytes (1..${MAX_ALLOWED_FILE_BYTES}, default: ${DEFAULT_MAX_FILE_BYTES})
+  -h, --help        Show this help message
+  -v, --version     Show version number
 
 Exit codes:
   0  Valid
@@ -46,15 +49,28 @@ Examples:
 `);
 }
 
+function parseMaxBytes(raw) {
+  if (!/^[0-9]+$/.test(raw)) {
+    return { error: `Invalid --max-bytes value "${raw}" (must be an integer in 1..${MAX_ALLOWED_FILE_BYTES})` };
+  }
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value < 1 || value > MAX_ALLOWED_FILE_BYTES) {
+    return { error: `Invalid --max-bytes value "${raw}" (must be an integer in 1..${MAX_ALLOWED_FILE_BYTES})` };
+  }
+  return { value };
+}
+
 function parseArgs(argv) {
   let json = false;
   let strict = false;
   let dshOnly = false;
   let help = false;
   let version = false;
+  let maxBytes = DEFAULT_MAX_FILE_BYTES;
   const positional = [];
 
-  for (const arg of argv) {
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
     if (arg === '-h' || arg === '--help') {
       help = true;
     } else if (arg === '-v' || arg === '--version') {
@@ -65,6 +81,14 @@ function parseArgs(argv) {
       strict = true;
     } else if (arg === '--dsh-only') {
       dshOnly = true;
+    } else if (arg === '--max-bytes' || arg.startsWith('--max-bytes=')) {
+      const raw = arg === '--max-bytes' ? argv[++i] : arg.slice('--max-bytes='.length);
+      if (raw === undefined) {
+        return { error: 'Missing value for --max-bytes' };
+      }
+      const parsed = parseMaxBytes(raw);
+      if (parsed.error) return parsed;
+      maxBytes = parsed.value;
     } else if (arg.startsWith('-')) {
       return { error: `Unknown option: ${arg}` };
     } else {
@@ -86,7 +110,7 @@ function parseArgs(argv) {
     return { error: `Unknown command: ${positional[0]} (expected "validate")` };
   }
 
-  return { json, strict, dshOnly, help, version, fileArg };
+  return { json, strict, dshOnly, help, version, maxBytes, fileArg };
 }
 
 function emitIoError(code, file, message, asJson) {
@@ -128,6 +152,21 @@ function main() {
   }
 
   const absFile = path.resolve(parsedArgs.fileArg);
+  let stat;
+  try {
+    stat = fs.statSync(absFile);
+  } catch (err) {
+    emitIoError('read-failed', absFile, err instanceof Error ? err.message : String(err), parsedArgs.json);
+  }
+  if (stat.size > parsedArgs.maxBytes) {
+    emitIoError(
+      'file-too-large',
+      absFile,
+      `File size (${stat.size} bytes) exceeds maximum allowed limit of ${parsedArgs.maxBytes} bytes (use --max-bytes up to ${MAX_ALLOWED_FILE_BYTES})`,
+      parsedArgs.json,
+    );
+  }
+
   let raw;
   try {
     raw = fs.readFileSync(absFile, 'utf8');
@@ -145,10 +184,10 @@ function main() {
   const result = parsedArgs.dshOnly
     ? validateDshObject(data, { strict: parsedArgs.strict })
     : validateManifest(data, { strict: parsedArgs.strict });
-  const passed = result.ok && (!parsedArgs.strict || result.warnings.length === 0);
+  const passed = result.ok;
 
   if (parsedArgs.json) {
-    process.stdout.write(`${JSON.stringify({ ...result, ok: passed, file: absFile }, null, 2)}\n`);
+    process.stdout.write(`${JSON.stringify({ ...result, file: absFile }, null, 2)}\n`);
   } else if (passed) {
     process.stdout.write(`OK ${absFile}: ${result.areas} valid area(s) (wire v${result.protocolVersion})\n`);
     for (const warn of result.warnings) {
@@ -161,7 +200,7 @@ function main() {
     for (const warn of result.warnings) {
       process.stderr.write(`${formatIssue('warning', warn)}\n`);
     }
-    if (result.ok && parsedArgs.strict && result.warnings.length > 0) {
+    if (result.errors.length === 0 && parsedArgs.strict && result.warnings.length > 0) {
       process.stderr.write(`FAIL ${absFile}: ${result.warnings.length} warning(s) treated as error (--strict)\n`);
     }
   }

@@ -1,5 +1,5 @@
 /**
- * Zero-dependency offline validator for the `dsh.dataDirs` protocol (wire v1 & v2).
+ * Zero-dependency offline validator for the `dsh.dataDirs` protocol (wire v1, v2 & v3).
  *
  * Covers:
  *  - Layer 1 (structural): types, required fields, enums, formats, lengths, unknown keys,
@@ -103,8 +103,8 @@ export function isSupportedDataDirsVersion(version) {
 export function normalizeDeclaredRel(value) {
   if (typeof value !== 'string') return null;
   if (value.includes('\\') || CONTROL_CHAR_RE.test(value)) return null;
-  const v = value.trim();
-  if (v === '' || v.startsWith('/') || /^[A-Za-z]:/.test(v) || v.endsWith('/')) return null;
+  if (value !== value.trim()) return null;
+  if (value === '' || value.startsWith('/') || /^[A-Za-z]:/.test(value) || value.endsWith('/')) return null;
   for (const part of value.split('/')) {
     if (part === '' || part === '.' || part === '..' || part === '~') return null;
   }
@@ -199,7 +199,7 @@ function countSubtreeNodes(node, depth) {
  * Validate a standalone `dsh` object (containing `dataDirs` and optional `dataDirsVersion`).
  *
  * @param {unknown} dsh
- * @param {{ packageName?: string }} [options]
+ * @param {{ packageName?: string, strict?: boolean }} [options]
  */
 export function validateDshObject(dsh, options = {}) {
   const packageName =
@@ -314,7 +314,7 @@ export function validateDshObject(dsh, options = {}) {
       }
 
       let relSeg = null;
-      if (!('path' in item) || typeof item.path !== 'string' || item.path.trim() === '') {
+      if (!Object.hasOwn(item, 'path') || typeof item.path !== 'string' || item.path.trim() === '') {
         pushError('missing-path', 'path', loc, 'Missing required non-empty string field "path"');
         dropped = true;
       } else if (item.path.trim().startsWith('@$')) {
@@ -467,8 +467,8 @@ export function validateDshObject(dsh, options = {}) {
               );
             }
           }
-          const hasFromSetting = 'fromSetting' in item.resolve;
-          const hasFromOrKey = 'from' in item.resolve || 'key' in item.resolve;
+          const hasFromSetting = Object.hasOwn(item.resolve, 'fromSetting');
+          const hasFromOrKey = Object.hasOwn(item.resolve, 'from') || Object.hasOwn(item.resolve, 'key');
           if (hasFromSetting) {
             if (protocolVersion < 3) {
               pushError(
@@ -561,6 +561,16 @@ export function validateDshObject(dsh, options = {}) {
       const derivedId = parent?.areaId !== undefined && relSeg !== null ? `${parent.areaId}/${relSeg}` : undefined;
       const areaId = declaredId ?? derivedId;
 
+      if (declaredId === null && derivedId !== undefined && seenIds.has(derivedId)) {
+        pushError(
+          'duplicate-id',
+          'id',
+          fullRelPath,
+          `Duplicate derived area id "${derivedId}" within declaration tree`,
+        );
+        dropped = true;
+      }
+
       if (item.allowOutsideHome === true) {
         if (areaId === undefined) {
           pushError(
@@ -617,7 +627,7 @@ export function validateDshObject(dsh, options = {}) {
         }
       }
 
-      if (declaredId !== null) seenIds.add(declaredId);
+      if (areaId !== undefined) seenIds.add(areaId);
       validAreaCount += 1;
 
       if (Array.isArray(item.children) && item.children.length > 0) {
@@ -649,7 +659,7 @@ export function validateDshObject(dsh, options = {}) {
   }
 
   return {
-    ok: errors.length === 0,
+    ok: errors.length === 0 && (options.strict !== true || warnings.length === 0),
     protocolVersion,
     areas: validAreaCount,
     areasTruncated,
@@ -681,7 +691,7 @@ export function validateManifest(manifest, options = {}) {
     typeof manifest.name === 'string' && manifest.name.trim() !== ''
       ? manifest.name.trim()
       : 'unknown-package';
-  if (!('dsh' in manifest) || manifest.dsh === undefined) {
+  if (!Object.hasOwn(manifest, 'dsh') || manifest.dsh === undefined) {
     const msg = 'Manifest does not declare dsh.dataDirs';
     return {
       ok: false,

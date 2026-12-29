@@ -222,6 +222,85 @@
         }
       },
       "expect": { "offlineValid": true, "validAreaCount": 2 }
+    },
+    {
+      "id": "semantic.id.derived-unique-siblings",
+      "description": "Distinct sibling child paths under an identified parent produce unique derived ids.",
+      "target": "protocol-normative",
+      "protocolVersion": 1,
+      "requiresFs": false,
+      "input": {
+        "packageName": "pkg-derived-ok",
+        "dsh": {
+          "dataDirs": [
+            {
+              "path": ".app",
+              "id": "main",
+              "children": [
+                { "path": "a", "role": "config" },
+                { "path": "b", "role": "assets" }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": { "offlineValid": true, "validAreaCount": 3 }
+    },
+    {
+      "id": "semantic.id.duplicate-derived-sibling",
+      "description": "Two sibling children with the same path under an identified parent collide on derived id.",
+      "target": "protocol-normative",
+      "protocolVersion": 1,
+      "requiresFs": false,
+      "input": {
+        "packageName": "pkg-dup-derived-sib",
+        "dsh": {
+          "dataDirs": [
+            {
+              "path": ".app",
+              "id": "main",
+              "children": [
+                { "path": "sub", "role": "config" },
+                { "path": "sub", "role": "assets" }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "offlineValid": false,
+        "diagnostics": { "requiredCodes": ["duplicate-id"], "minSeverity": "error" }
+      }
+    },
+    {
+      "id": "semantic.id.duplicate-derived-cross-branch",
+      "description": "Derived ids colliding across branches (main/a/b via child 'a/b' and nested child 'a' -> 'b') are rejected.",
+      "target": "protocol-normative",
+      "protocolVersion": 1,
+      "requiresFs": false,
+      "input": {
+        "packageName": "pkg-dup-derived-cross",
+        "dsh": {
+          "dataDirs": [
+            {
+              "path": ".app",
+              "id": "main",
+              "children": [
+                { "path": "a/b", "role": "assets" },
+                {
+                  "path": "a",
+                  "role": "config",
+                  "children": [{ "path": "b", "role": "assets" }]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "offlineValid": false,
+        "diagnostics": { "requiredCodes": ["duplicate-id"], "minSeverity": "error" }
+      }
     }
   ]
 }

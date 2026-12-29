@@ -1,0 +1,89 @@
+{
+  "$schema": "./sources.schema.json",
+  "schemaVersion": 1,
+  "feeds": [
+    {
+      "id": "awesome-dsh-plugin",
+      "type": "awesome-dsh-plugin-catalog",
+      "enabled": true,
+      "metaUrl": "https://registry.npmjs.org/dsh-plugin-catalog/latest",
+      "versionedUrlTemplate": "https://cdn.jsdelivr.net/npm/dsh-plugin-catalog@{version}/plugins.json",
+      "urls": [
+        "https://cdn.jsdelivr.net/npm/dsh-plugin-catalog/plugins.json",
+        "https://awesome-dsh-plugin.com/plugins.json"
+      ]
+    }
+  ],
+  "ignoreRepos": [
+    "xiajiajun516/dsh-data-dirs",
+    "CorgiGH/Ghid_Studii_AI",
+    "thaibault/couchdb-web-node-plugin",
+    "WolfGang-PRoxa/interactive-music-player"
+  ],
+  "plugins": [
+    {
+      "id": "dickpy/dsh-imagegen",
+      "repo": "dickpy/dsh-imagegen",
+      "manifestPath": "package.json",
+      "source": "seed",
+      "addedAt": "2026-12-25"
+    },
+    {
+      "id": "elysia395/dsh-wallpaper-engine",
+      "repo": "elysia395/dsh-wallpaper-engine",
+      "manifestPath": "package.json",
+      "source": "seed",
+      "addedAt": "2026-12-25"
+    },
+    {
+      "id": "fei-craft/ds-bot:ds-bot/package.json",
+      "repo": "Fei-Craft/DS-Bot",
+      "manifestPath": "ds-bot/package.json",
+      "source": "seed",
+      "trackingUrl": "https://github.com/Fei-Craft/DS-Bot/pull/4332",
+      "addedAt": "2026-12-25"
+    },
+    {
+      "id": "kamasylvia/dsh-warp-prism",
+      "repo": "kamasylvia/dsh-warp-prism",
+      "manifestPath": "package.json",
+      "source": "seed",
+      "addedAt": "2026-12-25"
+    },
+    {
+      "id": "omdsh-dev/dsh-mnemon",
+      "repo": "omdsh-dev/dsh-mnemon",
+      "manifestPath": "package.json",
+      "source": "seed",
+      "addedAt": "2026-12-25"
+    },
+    {
+      "id": "pc2005-cloud/dsh-pet:dsh-pet/package.json",
+      "repo": "PC2005-cloud/dsh-pet",
+      "manifestPath": "dsh-pet/package.json",
+      "source": "seed",
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "saya-ch/dsh-mobile",
+      "repo": "saya-ch/dsh-mobile",
+      "manifestPath": "package.json",
+      "source": "seed",
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "slow-stack/mneme:dsh-mneme/package.json",
+      "repo": "slow-stack/mneme",
+      "manifestPath": "dsh-mneme/package.json",
+      "source": "seed",
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "yu-tao-li/dsh-computer-use-win",
+      "repo": "Yu-tao-Li/dsh-computer-use-win",
+      "manifestPath": "package.json",
+      "source": "seed",
+      "addedAt": "2026-12-29"
+    }
+  ]
+}

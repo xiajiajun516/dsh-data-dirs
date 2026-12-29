@@ -1,5 +1,7 @@
 # Security Model & Cross-Platform Boundaries
 
+**English** · [简体中文](./security.zh-CN.md)
+
 > **Passing JSON Schema or offline validation never equals security.** Every consumer that reads, collects, archives, or restores plugin data directories **must** independently enforce all security boundaries below at runtime.
 
 ## 1. Four Security Invariants (Normative)

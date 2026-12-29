@@ -1,0 +1,523 @@
+{
+  "$schema": "./plugins.schema.json",
+  "schemaVersion": 1,
+  "validatorVersion": "1.2.0",
+  "upstreamCatalogs": {
+    "awesome-dsh-plugin": {
+      "catalogVersion": "2026.1229.42985",
+      "catalogSha": "ddd49965ea1a9312e8da836a827194ca74381a815a54628a976ee6dfdd3efc75",
+      "pluginsJsonSha256": "b1ce148484ef043a2b3b8fb1becebd02685c9e73bc3259aadda08d02df8e60c9"
+    }
+  },
+  "plugins": [
+    {
+      "id": "dickpy/dsh-imagegen",
+      "repo": "dickpy/dsh-imagegen",
+      "repoUrl": "https://github.com/dickpy/dsh-imagegen",
+      "packageName": "@dickpy/dsh-imagegen",
+      "status": "verified",
+      "verificationLevel": "static-only",
+      "endToEndTested": false,
+      "protocolVersion": 2,
+      "declaredDirs": [
+        {
+          "path": "dsh-imagegen",
+          "root": "dshHome",
+          "role": "config",
+          "childCount": 8
+        }
+      ],
+      "areaCount": 10,
+      "strictPassed": false,
+      "warningCount": 0,
+      "strictWarningCount": 1,
+      "errors": [],
+      "staleReason": null,
+      "source": "seed",
+      "discoveredBy": [
+        "awesome-dsh-plugin",
+        "seed"
+      ],
+      "upstreamCategory": "vision",
+      "summary": {
+        "en": "AI image generation for the DSH Web GUI: text-to-image and image-to-image through a configurable OpenAI-compatible endp…",
+        "zh": "面向 DSH Web GUI 的 AI 生图插件：通过可配置的 OpenAI 兼容端点（gpt-image-2 / gpt-image-1 / dall-e-3）实现文生图与图生图，提供 api_url/api_key 设置卡片与侧边栏分…"
+      },
+      "evidence": {
+        "repo": "dickpy/dsh-imagegen",
+        "defaultBranch": "main",
+        "commitSha": "136c9fdd9219b5e03fd8778778f7eb9cdf522c94",
+        "manifestPath": "package.json",
+        "manifestUrl": "https://github.com/dickpy/dsh-imagegen/blob/136c9fdd9219b5e03fd8778778f7eb9cdf522c94/package.json",
+        "manifestSha256": "3dc0f6d8bc38c8a674ec096bb5f144e08eedb33cd52c8f350988081673cd7004",
+        "manifestBytes": 9746,
+        "latestTag": "v1.27.4",
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-29T19:12:25.951Z",
+        "trackingUrl": null
+      },
+      "lastVerified": {
+        "commitSha": "136c9fdd9219b5e03fd8778778f7eb9cdf522c94",
+        "manifestPath": "package.json",
+        "manifestSha256": "3dc0f6d8bc38c8a674ec096bb5f144e08eedb33cd52c8f350988081673cd7004",
+        "protocolVersion": 2,
+        "areaCount": 10,
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-29T19:12:25.951Z"
+      }
+    },
+    {
+      "id": "elysia395/dsh-wallpaper-engine",
+      "repo": "elysia395/dsh-wallpaper-engine",
+      "repoUrl": "https://github.com/elysia395/dsh-wallpaper-engine",
+      "packageName": "dsh-plugin-wallpaper-engine",
+      "status": "verified",
+      "verificationLevel": "static-only",
+      "endToEndTested": false,
+      "protocolVersion": 1,
+      "declaredDirs": [
+        {
+          "path": ".dsh-wallpaper-engine",
+          "root": "osHome",
+          "role": "config",
+          "childCount": 10
+        }
+      ],
+      "areaCount": 11,
+      "strictPassed": true,
+      "warningCount": 0,
+      "strictWarningCount": 0,
+      "errors": [],
+      "staleReason": null,
+      "source": "seed",
+      "discoveredBy": [
+        "awesome-dsh-plugin",
+        "seed"
+      ],
+      "upstreamCategory": "theme",
+      "summary": {
+        "en": "Wallpaper Engine wallpapers behind the DSH chat UI: real-time Scene and Web rendering through the bundled WebWallGL eng…",
+        "zh": "把本机 Wallpaper Engine 的 Scene、Web 与视频壁纸带进 DSH 对话界面：Scene / Web 由内置 WebWallGL 实时渲染，视频直接播放，支持内容分级 / 类型筛选、自定义上传、Steam 创意工坊壁…"
+      },
+      "evidence": {
+        "repo": "elysia395/dsh-wallpaper-engine",
+        "defaultBranch": "main",
+        "commitSha": "99d06ee74913542c43ab0059785458d77a66b691",
+        "manifestPath": "package.json",
+        "manifestUrl": "https://github.com/elysia395/dsh-wallpaper-engine/blob/99d06ee74913542c43ab0059785458d77a66b691/package.json",
+        "manifestSha256": "7b64c9ef23fcc9262b0976109247e016c8b3e84e2d9e44191dbbb88db777651f",
+        "manifestBytes": 9422,
+        "latestTag": "v1.5.6",
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-29T19:12:25.951Z",
+        "trackingUrl": null
+      },
+      "lastVerified": {
+        "commitSha": "99d06ee74913542c43ab0059785458d77a66b691",
+        "manifestPath": "package.json",
+        "manifestSha256": "7b64c9ef23fcc9262b0976109247e016c8b3e84e2d9e44191dbbb88db777651f",
+        "protocolVersion": 1,
+        "areaCount": 11,
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-29T19:12:25.951Z"
+      }
+    },
+    {
+      "id": "fei-craft/ds-bot:ds-bot/package.json",
+      "repo": "Fei-Craft/DS-Bot",
+      "repoUrl": "https://github.com/Fei-Craft/DS-Bot",
+      "packageName": "ds-bot",
+      "status": "discovered",
+      "verificationLevel": "none",
+      "endToEndTested": false,
+      "protocolVersion": null,
+      "declaredDirs": [],
+      "areaCount": 0,
+      "strictPassed": false,
+      "warningCount": 0,
+      "strictWarningCount": 0,
+      "errors": [],
+      "staleReason": null,
+      "source": "seed",
+      "discoveredBy": [
+        "seed"
+      ],
+      "upstreamCategory": null,
+      "summary": null,
+      "evidence": {
+        "repo": "Fei-Craft/DS-Bot",
+        "defaultBranch": "main",
+        "commitSha": "e818174f1d48b06150989ee21239c2ed5bf05e66",
+        "manifestPath": "ds-bot/package.json",
+        "manifestUrl": "https://github.com/Fei-Craft/DS-Bot/blob/e818174f1d48b06150989ee21239c2ed5bf05e66/ds-bot/package.json",
+        "manifestSha256": "249b99f2e73f7288073236b0c8a39960518e9de528f4ebbcb9d5dab500e33807",
+        "manifestBytes": 4353,
+        "latestTag": "v0.5.0-alpha.2",
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-29T19:12:25.951Z",
+        "trackingUrl": "https://github.com/Fei-Craft/DS-Bot/pull/4332"
+      },
+      "lastVerified": null
+    },
+    {
+      "id": "kamasylvia/dsh-warp-prism",
+      "repo": "kamasylvia/dsh-warp-prism",
+      "repoUrl": "https://github.com/kamasylvia/dsh-warp-prism",
+      "packageName": "dsh-warp-prism",
+      "status": "verified",
+      "verificationLevel": "static-only",
+      "endToEndTested": false,
+      "protocolVersion": 1,
+      "declaredDirs": [
+        {
+          "path": ".dsh/warp-prism",
+          "root": "osHome",
+          "role": "config",
+          "childCount": 0
+        }
+      ],
+      "areaCount": 1,
+      "strictPassed": false,
+      "warningCount": 0,
+      "strictWarningCount": 1,
+      "errors": [],
+      "staleReason": null,
+      "source": "seed",
+      "discoveredBy": [
+        "awesome-dsh-plugin",
+        "seed"
+      ],
+      "upstreamCategory": "workflow",
+      "summary": {
+        "en": "Warp probe dispatcher with two modes: Transport forwards a task as-is to a local CLI probe (pi/omp/codex/kilo/claude) a…",
+        "zh": "折跃棱镜：运输/相位双模式。运输把整句任务原样交给本机 CLI 探机（pi/omp/codex/kilo/claude），DSH 只负责开门；相位解锁 DSH 工具，但一切能交给探机的活仍交给探机。探机保留完整上下文与会话，pi 可先出只…"
+      },
+      "evidence": {
+        "repo": "kamasylvia/dsh-warp-prism",
+        "defaultBranch": "main",
+        "commitSha": "925c285368a0042c29d0804f2bbf54987c7313d7",
+        "manifestPath": "package.json",
+        "manifestUrl": "https://github.com/kamasylvia/dsh-warp-prism/blob/925c285368a0042c29d0804f2bbf54987c7313d7/package.json",
+        "manifestSha256": "6e23af8e01b184fb0b3df88a1fdd08a3e7c5615883a1fb02ae8d1c36393bbd6e",
+        "manifestBytes": 2080,
+        "latestTag": "v0.11.4",
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-29T19:12:25.951Z",
+        "trackingUrl": null
+      },
+      "lastVerified": {
+        "commitSha": "925c285368a0042c29d0804f2bbf54987c7313d7",
+        "manifestPath": "package.json",
+        "manifestSha256": "6e23af8e01b184fb0b3df88a1fdd08a3e7c5615883a1fb02ae8d1c36393bbd6e",
+        "protocolVersion": 1,
+        "areaCount": 1,
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-29T19:12:25.951Z"
+      }
+    },
+    {
+      "id": "omdsh-dev/dsh-mnemon",
+      "repo": "omdsh-dev/dsh-mnemon",
+      "repoUrl": "https://github.com/omdsh-dev/dsh-mnemon",
+      "packageName": "dsh-mnemon",
+      "status": "verified",
+      "verificationLevel": "static-only",
+      "endToEndTested": false,
+      "protocolVersion": 1,
+      "declaredDirs": [
+        {
+          "path": ".mnemon",
+          "root": "osHome",
+          "role": "config",
+          "childCount": 4
+        }
+      ],
+      "areaCount": 5,
+      "strictPassed": false,
+      "warningCount": 0,
+      "strictWarningCount": 3,
+      "errors": [],
+      "staleReason": null,
+      "source": "seed",
+      "discoveredBy": [
+        "awesome-dsh-plugin",
+        "seed"
+      ],
+      "upstreamCategory": "memory",
+      "summary": {
+        "en": "Cross-agent, local-first persistent memory plugin for DeepSeek Harness (DSH), powered by Mnemon. It shares long-term me…",
+        "zh": "由 Mnemon 驱动的 DeepSeek Harness（DSH）跨 Agent、本地优先的持久记忆插件。它可在支持 Mnemon 的 Agent 之间共享长期记忆，并提供运行时记忆、可检索项目档案、语义召回、知识图谱和 Sidebar…"
+      },
+      "evidence": {
+        "repo": "omdsh-dev/dsh-mnemon",
+        "defaultBranch": "main",
+        "commitSha": "16cb84e35d5dda9891562bc8b92036d37d926581",
+        "manifestPath": "package.json",
+        "manifestUrl": "https://github.com/omdsh-dev/dsh-mnemon/blob/16cb84e35d5dda9891562bc8b92036d37d926581/package.json",
+        "manifestSha256": "816fa7de52281517b40bf067ea43e5c25f68af1bc3031d1a922ad088746c7c06",
+        "manifestBytes": 11285,
+        "latestTag": "v1.0.10",
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-29T19:12:25.951Z",
+        "trackingUrl": null
+      },
+      "lastVerified": {
+        "commitSha": "16cb84e35d5dda9891562bc8b92036d37d926581",
+        "manifestPath": "package.json",
+        "manifestSha256": "816fa7de52281517b40bf067ea43e5c25f68af1bc3031d1a922ad088746c7c06",
+        "protocolVersion": 1,
+        "areaCount": 5,
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-29T19:12:25.951Z"
+      }
+    },
+    {
+      "id": "pc2005-cloud/dsh-pet:dsh-pet/package.json",
+      "repo": "PC2005-cloud/dsh-pet",
+      "repoUrl": "https://github.com/PC2005-cloud/dsh-pet",
+      "packageName": "dsh-pet",
+      "status": "verified",
+      "verificationLevel": "static-only",
+      "endToEndTested": false,
+      "protocolVersion": 2,
+      "declaredDirs": [
+        {
+          "path": "dsh-pet",
+          "root": "dshHome",
+          "role": "config",
+          "childCount": 0
+        }
+      ],
+      "areaCount": 1,
+      "strictPassed": false,
+      "warningCount": 0,
+      "strictWarningCount": 1,
+      "errors": [],
+      "staleReason": null,
+      "source": "seed",
+      "discoveredBy": [
+        "awesome-dsh-plugin",
+        "seed"
+      ],
+      "upstreamCategory": "fun",
+      "summary": {
+        "en": "Desktop pet for the DSH Web UI on Windows, macOS and Linux: 106 transparent animations in the browser overlay or a tran…",
+        "zh": "DSH Web UI 桌宠（桌面宠物），Windows / macOS / Linux 三端可用：浏览器浮层或透明置顶桌面窗口，106 个透明动画、带挤压与粒子的甩抛反弹物理、随会话事件实时联动的工作状态气泡、碎碎念与带持久记忆的对话、余…"
+      },
+      "evidence": {
+        "repo": "PC2005-cloud/dsh-pet",
+        "defaultBranch": "main",
+        "commitSha": "fa90689bddb238ebfa7009e5296f0045545a9a70",
+        "manifestPath": "dsh-pet/package.json",
+        "manifestUrl": "https://github.com/PC2005-cloud/dsh-pet/blob/fa90689bddb238ebfa7009e5296f0045545a9a70/dsh-pet/package.json",
+        "manifestSha256": "df67959f1ea10e6fb80f095e12600547646049b38493a28f37e3bbb48b7876c8",
+        "manifestBytes": 8727,
+        "latestTag": "v0.4.14",
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-29T19:12:25.951Z",
+        "trackingUrl": null
+      },
+      "lastVerified": {
+        "commitSha": "fa90689bddb238ebfa7009e5296f0045545a9a70",
+        "manifestPath": "dsh-pet/package.json",
+        "manifestSha256": "df67959f1ea10e6fb80f095e12600547646049b38493a28f37e3bbb48b7876c8",
+        "protocolVersion": 2,
+        "areaCount": 1,
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-29T19:12:25.951Z"
+      }
+    },
+    {
+      "id": "saya-ch/dsh-mobile",
+      "repo": "saya-ch/dsh-mobile",
+      "repoUrl": "https://github.com/saya-ch/dsh-mobile",
+      "packageName": "dsh-mobile",
+      "status": "verified",
+      "verificationLevel": "static-only",
+      "endToEndTested": false,
+      "protocolVersion": 2,
+      "declaredDirs": [
+        {
+          "path": "mobile-access",
+          "root": "dshHome",
+          "role": "config",
+          "childCount": 0
+        }
+      ],
+      "areaCount": 1,
+      "strictPassed": true,
+      "warningCount": 0,
+      "strictWarningCount": 0,
+      "errors": [],
+      "staleReason": null,
+      "source": "seed",
+      "discoveredBy": [
+        "awesome-dsh-plugin",
+        "seed"
+      ],
+      "upstreamCategory": "remote",
+      "summary": {
+        "en": "Access DeepSeek Harness from the Android app or a mobile browser with secure LAN and remote connections, persistent dev…",
+        "zh": "通过 Android App 或手机浏览器访问 DeepSeek Harness，支持安全局域网连接、远程访问、持久设备配对和可自定义移动界面。"
+      },
+      "evidence": {
+        "repo": "saya-ch/dsh-mobile",
+        "defaultBranch": "main",
+        "commitSha": "ab795c8003327a5324ad1f30fb614cb4061e9041",
+        "manifestPath": "package.json",
+        "manifestUrl": "https://github.com/saya-ch/dsh-mobile/blob/ab795c8003327a5324ad1f30fb614cb4061e9041/package.json",
+        "manifestSha256": "b4ef6c72cde36d5984b03d87495bfcf1e7901de60985cbc5b9b5f028941443a4",
+        "manifestBytes": 15188,
+        "latestTag": "windows-v0.1.8-alpha",
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-29T19:12:25.951Z",
+        "trackingUrl": null
+      },
+      "lastVerified": {
+        "commitSha": "ab795c8003327a5324ad1f30fb614cb4061e9041",
+        "manifestPath": "package.json",
+        "manifestSha256": "b4ef6c72cde36d5984b03d87495bfcf1e7901de60985cbc5b9b5f028941443a4",
+        "protocolVersion": 2,
+        "areaCount": 1,
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-29T19:12:25.951Z"
+      }
+    },
+    {
+      "id": "slow-stack/mneme:dsh-mneme/package.json",
+      "repo": "slow-stack/mneme",
+      "repoUrl": "https://github.com/slow-stack/mneme",
+      "packageName": "@modusensus/dsh-mneme",
+      "status": "verified",
+      "verificationLevel": "static-only",
+      "endToEndTested": false,
+      "protocolVersion": 3,
+      "declaredDirs": [
+        {
+          "path": ".mneme",
+          "root": "osHome",
+          "role": "cache",
+          "childCount": 3
+        },
+        {
+          "path": "memory",
+          "root": "dshHome",
+          "role": "assets",
+          "childCount": 0
+        },
+        {
+          "path": "mneme/runtime",
+          "root": "dshHome",
+          "role": "cache",
+          "childCount": 0
+        },
+        {
+          "path": "mneme/models",
+          "root": "dshHome",
+          "role": "cache",
+          "childCount": 0
+        }
+      ],
+      "areaCount": 7,
+      "strictPassed": true,
+      "warningCount": 0,
+      "strictWarningCount": 0,
+      "errors": [],
+      "staleReason": null,
+      "source": "seed",
+      "discoveredBy": [
+        "awesome-dsh-plugin",
+        "seed"
+      ],
+      "upstreamCategory": "memory",
+      "summary": {
+        "en": "The memory that dreams — cross-session memory for DeepSeek Harness: recalls you and your projects across sessions, cons…",
+        "zh": "会做梦的记忆 — DeepSeek Harness 跨会话记忆插件：跨会话记住你与项目，空闲时自动巩固记忆（autoDream），冲突记忆先冻结待你裁决，全程可回放审计。记忆落在本机：SQLite 存储配可人工编辑的 Markdown 镜…"
+      },
+      "evidence": {
+        "repo": "slow-stack/mneme",
+        "defaultBranch": "main",
+        "commitSha": "a491fb1ac76e376a773bac9f66c5d898bb5eb6d7",
+        "manifestPath": "dsh-mneme/package.json",
+        "manifestUrl": "https://github.com/slow-stack/mneme/blob/a491fb1ac76e376a773bac9f66c5d898bb5eb6d7/dsh-mneme/package.json",
+        "manifestSha256": "f7437911b621dd6ed66ca3b009682b373dcd3041fb67ac03abbbeed1b3ef5d39",
+        "manifestBytes": 6350,
+        "latestTag": "v0.19.0",
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-29T19:12:25.951Z",
+        "trackingUrl": null
+      },
+      "lastVerified": {
+        "commitSha": "a491fb1ac76e376a773bac9f66c5d898bb5eb6d7",
+        "manifestPath": "dsh-mneme/package.json",
+        "manifestSha256": "f7437911b621dd6ed66ca3b009682b373dcd3041fb67ac03abbbeed1b3ef5d39",
+        "protocolVersion": 3,
+        "areaCount": 7,
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-29T19:12:25.951Z"
+      }
+    },
+    {
+      "id": "yu-tao-li/dsh-computer-use-win",
+      "repo": "Yu-tao-Li/dsh-computer-use-win",
+      "repoUrl": "https://github.com/Yu-tao-Li/dsh-computer-use-win",
+      "packageName": "dsh-computer-use-win",
+      "status": "verified",
+      "verificationLevel": "static-only",
+      "endToEndTested": false,
+      "protocolVersion": 2,
+      "declaredDirs": [
+        {
+          "path": "dsh-computer-use-win/experience",
+          "root": "dshHome",
+          "role": "config",
+          "childCount": 0
+        },
+        {
+          "path": "dsh-computer-use-win/test-cases",
+          "root": "dshHome",
+          "role": "config",
+          "childCount": 0
+        }
+      ],
+      "areaCount": 2,
+      "strictPassed": true,
+      "warningCount": 0,
+      "strictWarningCount": 0,
+      "errors": [],
+      "staleReason": null,
+      "source": "seed",
+      "discoveredBy": [
+        "awesome-dsh-plugin",
+        "seed"
+      ],
+      "upstreamCategory": "tools",
+      "summary": {
+        "en": "AI takes action; you never have to stop. Let DSH operate Windows desktop apps and web pages quietly in the background, …",
+        "zh": "AI 在动手，你不必停手。让 DSH 优雅地操控 Windows 桌面应用与网页，后台安静执行、进度浮窗实时同步，接管键鼠时按 Esc 随时中止；配套浏览器扩展直连已登录的 Edge、Chrome 与 Firefox，同一引擎还可独立接入…"
+      },
+      "evidence": {
+        "repo": "Yu-tao-Li/dsh-computer-use-win",
+        "defaultBranch": "main",
+        "commitSha": "b659a138ee4e9722d541b70fc53894d5836ed88e",
+        "manifestPath": "package.json",
+        "manifestUrl": "https://github.com/Yu-tao-Li/dsh-computer-use-win/blob/b659a138ee4e9722d541b70fc53894d5836ed88e/package.json",
+        "manifestSha256": "78613bcfe829d8373f69c6cc27194970bf95946625acb8e032c9f3770f724d56",
+        "manifestBytes": 9807,
+        "latestTag": "v0.7.3",
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-29T19:12:25.951Z",
+        "trackingUrl": null
+      },
+      "lastVerified": {
+        "commitSha": "b659a138ee4e9722d541b70fc53894d5836ed88e",
+        "manifestPath": "package.json",
+        "manifestSha256": "78613bcfe829d8373f69c6cc27194970bf95946625acb8e032c9f3770f724d56",
+        "protocolVersion": 2,
+        "areaCount": 2,
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-29T19:12:25.951Z"
+      }
+    }
+  ]
+}

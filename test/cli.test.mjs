@@ -6,6 +6,7 @@ import path from 'node:path';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import * as api from '../src/index.mjs';
+import { findDuplicateJsonKeys } from '../conformance/run-schema-suite.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BIN = path.join(ROOT, 'bin', 'dsh-data-dirs.mjs');
@@ -47,6 +48,7 @@ describe('dsh-data-dirs CLI', () => {
     const res = runCli(['--help']);
     assert.equal(res.status, 0);
     assert.match(res.stdout, /dsh-data-dirs validate/);
+    assert.match(res.stdout, /--max-bytes/);
   });
 
   it('prints version matching package.json with exit 0', () => {
@@ -248,6 +250,54 @@ describe('dsh-data-dirs CLI', () => {
 
     assert.equal(runCli(['--no-such-flag']).status, 2);
   });
+
+  it('enforces default 1 MiB limit and configurable --max-bytes (1..16777216)', () => {
+    const oversized = makeTmpFile(
+      'huge.json',
+      JSON.stringify({
+        name: 'huge-pkg',
+        pad: 'x'.repeat(1024 * 1024),
+        dsh: { dataDirs: [{ path: '.huge' }] },
+      }),
+    );
+
+    const rejected = runCli(['validate', oversized, '--json']);
+    assert.equal(rejected.status, 2);
+    const rejectedBody = JSON.parse(rejected.stdout);
+    assert.equal(rejectedBody.ok, false);
+    assert.equal(rejectedBody.errors[0].code, 'file-too-large');
+
+    const allowed = runCli(['validate', oversized, '--max-bytes', '2097152', '--json']);
+    assert.equal(allowed.status, 0);
+    assert.equal(JSON.parse(allowed.stdout).ok, true);
+
+    const allowedEq = runCli(['validate', oversized, '--max-bytes=2097152', '--json']);
+    assert.equal(allowedEq.status, 0);
+
+    const allowedMax = runCli(['validate', oversized, '--max-bytes', '16777216', '--json']);
+    assert.equal(allowedMax.status, 0);
+    assert.equal(JSON.parse(allowedMax.stdout).ok, true);
+
+    const smallFile = makeTmpFile(
+      'small.json',
+      JSON.stringify({ name: 'small-pkg', dsh: { dataDirs: [{ path: '.small' }] } }),
+    );
+    const rejectedMin = runCli(['validate', smallFile, '--max-bytes', '1', '--json']);
+    assert.equal(rejectedMin.status, 2);
+    const rejectedMinBody = JSON.parse(rejectedMin.stdout);
+    assert.equal(rejectedMinBody.ok, false);
+    assert.equal(rejectedMinBody.errors[0].code, 'file-too-large');
+
+    for (const badArgs of [
+      ['validate', oversized, '--max-bytes', '0'],
+      ['validate', oversized, '--max-bytes', '-1'],
+      ['validate', oversized, '--max-bytes', '16777217'],
+      ['validate', oversized, '--max-bytes', 'abc'],
+      ['validate', oversized, '--max-bytes'],
+    ]) {
+      assert.equal(runCli(badArgs).status, 2, `expected exit 2 for ${badArgs.join(' ')}`);
+    }
+  });
 });
 
 describe('dsh-data-dirs programmatic API', () => {
@@ -261,5 +311,85 @@ describe('dsh-data-dirs programmatic API', () => {
     const missing = api.validateManifest({ name: 'no-dsh' });
     assert.equal(missing.ok, false);
     assert.equal(missing.errors[0].code, 'missing-data-dirs');
+  });
+
+  it('unifies strict: true ok contract between API and CLI', () => {
+    const warnManifest = {
+      name: 'strict-api-pkg',
+      dsh: {
+        dataDirs: [{ path: '.a', id: 'main', allowOutsideHome: true }],
+      },
+    };
+    const nonStrict = api.validateManifest(warnManifest);
+    assert.equal(nonStrict.ok, true);
+    assert.ok(nonStrict.warnings.length > 0);
+
+    const strictApi = api.validateManifest(warnManifest, { strict: true });
+    assert.equal(strictApi.ok, false);
+    assert.ok(strictApi.warnings.length > 0);
+
+    const strictDsh = api.validateDshObject(warnManifest.dsh, { strict: true });
+    assert.equal(strictDsh.ok, false);
+
+    const cleanDsh = { dataDirs: [{ path: '.a', role: 'assets' }] };
+    assert.equal(api.validateDshObject(cleanDsh, { strict: true }).ok, true);
+
+    const tmpFile = makeTmpFile('package.json', JSON.stringify(warnManifest));
+    const cliStrict = JSON.parse(runCli(['validate', tmpFile, '--strict', '--json']).stdout);
+    assert.equal(strictApi.ok, cliStrict.ok);
+  });
+
+  it('detects duplicate derived ids while allowing unique derived ids', () => {
+    const unique = api.validateDshObject({
+      dataDirs: [
+        {
+          path: '.app',
+          id: 'main',
+          children: [
+            { path: 'alpha', role: 'config' },
+            { path: 'beta', role: 'assets' },
+          ],
+        },
+      ],
+    });
+    assert.equal(unique.ok, true);
+    assert.equal(unique.areas, 3);
+
+    const dup = api.validateDshObject({
+      dataDirs: [
+        {
+          path: '.app',
+          id: 'main',
+          children: [
+            { path: 'sub', role: 'config' },
+            { path: 'sub', role: 'assets' },
+          ],
+        },
+      ],
+    });
+    assert.equal(dup.ok, false);
+    assert.ok(dup.errors.some((e) => e.code === 'duplicate-id'));
+  });
+});
+
+describe('strict JSON duplicate key scanner', () => {
+  it('detects root and nested duplicate keys while allowing distinct sibling scopes', () => {
+    assert.deepEqual(findDuplicateJsonKeys('{"a": 1, "b": 2, "nested": {"a": 3}}'), []);
+    assert.deepEqual(findDuplicateJsonKeys('{"note": "a \\"quoted\\" key", "ok": true}'), []);
+    assert.deepEqual(findDuplicateJsonKeys('{"a": 1, "a": 2}'), ['a']);
+    assert.deepEqual(findDuplicateJsonKeys('{"$defs": {"V3": {}, "V3": {}, "ok": {"x": 1, "x": 2}}}'), [
+      '$defs.V3',
+      '$defs.ok.x',
+    ]);
+    assert.deepEqual(findDuplicateJsonKeys('{"\\u0061": 1, "a": 2}'), ['a']);
+    assert.deepEqual(findDuplicateJsonKeys('[{"x": 1, "x": 2}, {"x": 3}]'), ['[0].x']);
+    for (const bad of [
+      '{"a": "unterminated',
+      '{"a": 1,}',
+      '{"a": "\\x"}',
+      '{} extra',
+    ]) {
+      assert.throws(() => findDuplicateJsonKeys(bad), `expected throw for ${bad}`);
+    }
   });
 });

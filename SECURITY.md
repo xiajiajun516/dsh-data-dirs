@@ -6,7 +6,7 @@ If you discover a security flaw in the `dsh.dataDirs` specification, JSON Schema
 
 1. **Please do not open a public issue** for exploitable vulnerabilities.
 2. Report it privately using GitHub **Private Vulnerability Reporting** on this repository (`Security` → `Report a vulnerability`), or contact the maintainer (`@xiajiajun516`).
-3. Include a minimal reproducing declaration, the affected protocol version (`1` or `2`), and the expected vs. actual security outcome.
+3. Include a minimal reproducing declaration, the affected protocol version (`1`, `2`, or `3`), and the expected vs. actual security outcome.
 
 ## Response & Coordination
 

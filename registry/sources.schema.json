@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/xiajiajun516/dsh-data-dirs/schemas/v1/registry-sources.schema.json",
+  "title": "dsh-data-dirs Registry Sources Configuration",
+  "description": "Configuration schema for registry/sources.json defining upstream discovery feeds, ignored repositories, and seed/community plugin submissions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "feeds", "ignoreRepos", "plugins"],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "feeds": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/FeedConfig"
+      }
+    },
+    "ignoreRepos": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/RepoSlug"
+      }
+    },
+    "plugins": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SourcePlugin"
+      }
+    }
+  },
+  "$defs": {
+    "RepoSlug": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 200,
+      "pattern": "^(?!\\.{1,2}/)(?!.*/\\.{1,2}$)[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+    },
+    "PluginId": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 460,
+      "pattern": "^[a-z0-9_.-]+/[a-z0-9_.-]+(?::[A-Za-z0-9._/-]+)?$"
+    },
+    "ManifestPath": {
+      "type": "string",
+      "minLength": 12,
+      "maxLength": 256,
+      "pattern": "^(?!\\s)(?!/)(?!.*\\\\)(?!.*//)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*(?:^|/)\\.(?:/|$))(?!.*\\s$)(?:[^\\u0000-\\u001f\\u007f?#]+/)*package\\.json$"
+    },
+    "LocalizedSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "en": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "zh": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      }
+    },
+    "FeedConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "enabled", "urls"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["awesome-dsh-plugin-catalog", "generic-json-catalog"]
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "metaUrl": {
+          "type": "string",
+          "pattern": "^https://\\S+$"
+        },
+        "versionedUrlTemplate": {
+          "type": "string",
+          "pattern": "^https://\\S*\\{version\\}\\S*$"
+        },
+        "urls": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^https://\\S+$"
+          }
+        }
+      }
+    },
+    "SourcePlugin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "repo", "manifestPath", "source", "addedAt"],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/PluginId"
+        },
+        "repo": {
+          "$ref": "#/$defs/RepoSlug"
+        },
+        "manifestPath": {
+          "$ref": "#/$defs/ManifestPath"
+        },
+        "source": {
+          "type": "string",
+          "enum": ["seed", "community"]
+        },
+        "trackingUrl": {
+          "type": ["string", "null"],
+          "pattern": "^https://github\\.com/.+$"
+        },
+        "summary": {
+          "$ref": "#/$defs/LocalizedSummary"
+        },
+        "addedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      }
+    }
+  }
+}

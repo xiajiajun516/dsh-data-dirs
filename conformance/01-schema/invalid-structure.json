@@ -310,6 +310,42 @@
         }
       },
       "expect": { "schemaValid": false, "arraySchemaValid": false }
+    },
+    {
+      "id": "schema.invalid.path-whitespace-only",
+      "description": "Whitespace-only path strings must be rejected by both schema and validator.",
+      "target": "protocol-normative",
+      "protocolVersion": 1,
+      "requiresFs": false,
+      "input": {
+        "packageName": "dsh-bad",
+        "dsh": { "dataDirs": [{ "path": "   " }] }
+      },
+      "expect": { "schemaValid": false, "arraySchemaValid": false }
+    },
+    {
+      "id": "schema.invalid.path-leading-space",
+      "description": "Paths with leading whitespace must be rejected by both schema and validator.",
+      "target": "protocol-normative",
+      "protocolVersion": 1,
+      "requiresFs": false,
+      "input": {
+        "packageName": "dsh-bad",
+        "dsh": { "dataDirs": [{ "path": " .foo" }] }
+      },
+      "expect": { "schemaValid": false, "arraySchemaValid": false }
+    },
+    {
+      "id": "schema.invalid.path-trailing-space",
+      "description": "Paths with trailing whitespace must be rejected by both schema and validator.",
+      "target": "protocol-normative",
+      "protocolVersion": 1,
+      "requiresFs": false,
+      "input": {
+        "packageName": "dsh-bad",
+        "dsh": { "dataDirs": [{ "path": ".foo " }] }
+      },
+      "expect": { "schemaValid": false, "arraySchemaValid": false }
     }
   ]
 }

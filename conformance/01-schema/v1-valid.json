@@ -131,6 +131,21 @@
         }
       },
       "expect": { "schemaValid": true, "arraySchemaValid": true }
+    },
+    {
+      "id": "schema.v1.path-with-internal-space",
+      "description": "Relative paths containing internal spaces (e.g. macOS Application Support) are valid.",
+      "target": "protocol-normative",
+      "protocolVersion": 1,
+      "requiresFs": false,
+      "input": {
+        "packageName": "dsh-sample",
+        "dsh": {
+          "dataDirsVersion": 1,
+          "dataDirs": [{ "path": "Application Support/MyPlugin", "role": "config" }]
+        }
+      },
+      "expect": { "schemaValid": true, "arraySchemaValid": true }
     }
   ]
 }

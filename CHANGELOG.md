@@ -8,6 +8,23 @@ Every release entry explicitly states: `Protocol impact: none | schema-clarifica
 
 ## [Unreleased]
 
+- **Protocol impact**: `none` (wire `dsh.dataDirsVersion` remains `[1, 2, 3]`; no wire semantics changed).
+
+### Fixed
+- Removed duplicate `DataDirAreaV3` and `ChildDataDirAreaV3` definitions in `schema/dsh-object.schema.json` (RFC 8259 compliance for strict JSON parsers).
+- Aligned `SPECIFICATION.md` and `SPECIFICATION.zh-CN.md` with wire `v3` across intro, §1, §2.0, §4, §5.1, §5.11, and §7; added missing diagnostic codes in §5.11; cleaned residual consumer-specific wording in §5.11 and §5.13; fixed Chinese typo (`两权重合` → `两根重合`).
+- Tightened `RelativeHomePath` in both JSON Schemas and `normalizeDeclaredRel()` in `src/validator.mjs` to consistently reject whitespace-only and leading/trailing-whitespace paths while preserving internal spaces.
+
+### Changed
+- Unified strict-mode `ok` contract across the programmatic API (`validateDshObject` / `validateManifest` with `{ strict: true }`) and CLI (`--strict`): warnings now cause `ok: false` in both surfaces. Default non-strict mode remains unchanged (`ok` reflects errors only). See `docs/compatibility.md` §5.
+- Updated `src/validator.mjs` to use `Object.hasOwn()` for manifest/area/resolve property checks.
+
+### Added
+- Strict RFC 8259 duplicate JSON key scanner (`findDuplicateJsonKeys`) in `conformance/run-schema-suite.mjs`, enforced on all `schema/*.json` and `conformance/**/*.json` files.
+- Derived `id` uniqueness check (`duplicate-id`) in `src/validator.mjs` alongside explicit `id` uniqueness.
+- CLI input size limit defaulting to 1 MiB with configurable `--max-bytes <1..16777216>` (rejecting oversized files with exit code `2` and error code `file-too-large`).
+- Positive and negative conformance vectors and unit tests covering whitespace paths, derived `id` uniqueness, strict API parity, `--max-bytes` / `file-too-large`, and duplicate JSON key detection.
+
 ## [1.2.0] - 2026-12-27
 
 - **Protocol impact**: `new dataDirsVersion 3` (wire `dsh.dataDirsVersion` supports `[1, 2, 3]`; `1` and `2` remain unchanged).

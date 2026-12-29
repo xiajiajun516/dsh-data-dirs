@@ -12,3 +12,7 @@ Every JSON file in this directory represents the `dsh` object of a plugin's `pac
 
 - [`v2/dsh-home-root.json`](./v2/dsh-home-root.json) — Minimal `root: "dshHome"` declaration under `$DSH_HOME` (§2.13).
 - [`v2/full-coverage.json`](./v2/full-coverage.json) — Complete v2 coverage across all 13 area fields (17 areas, including nested children, localized labels, `include`/`exclude`, `env`, `resolve`, `allowOutsideHome`, inherited `dshHome`, and explicit cross-root detachment).
+
+## Wire Protocol v3
+
+- [`v3/full-coverage-v3.json`](./v3/full-coverage-v3.json) — Wire `v3` example combining `root: "dshHome"`, `resolve.fromSetting`, `consistency: "sqlite-wal"`, `allowOutsideHome`, nested `children`, and `--strict` credential exclusions.

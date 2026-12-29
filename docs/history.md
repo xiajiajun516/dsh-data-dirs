@@ -35,3 +35,12 @@ See [`docs/compatibility.md`](./compatibility.md) for the full versioning policy
 2. English ([`SPECIFICATION.md`](../SPECIFICATION.md)) is the normative canonical text; Chinese ([`SPECIFICATION.zh-CN.md`](../SPECIFICATION.zh-CN.md)) is the official synchronized translation.
 3. Dual Draft 2020-12 JSON Schemas (`data-dirs.schema.json` and `dsh-object.schema.json`) use repository-owned stable HTTPS `$id` URIs; the legacy `dsh.deepseek.com` URI is recorded as deprecated.
 4. All conformance suites are language-agnostic JSON vectors validated via `conformance/suite.schema.json`.
+
+## Standalone Repository Releases
+
+| Date | Tag | Milestone | Protocol Impact |
+|---|---|---|---|
+| 2026-12-25 | `v1.0.0` | Initial standalone release: canonical bilingual spec, dual Draft 2020-12 JSON Schemas, 3-layer conformance suite, governance docs, and CI workflow | `none` (wire `[1, 2]`) |
+| 2026-12-27 | `v1.1.0` | Zero-runtime-dependency offline validator core (`src/validator.mjs`), TypeScript declarations, and standalone CLI (`npx dsh-data-dirs validate`) | `none` (wire `[1, 2]`) |
+| 2026-12-27 | `v1.1.1` | Published to npm via GitHub Actions OIDC Trusted Publishing with provenance attestation | `none` (wire `[1, 2]`) |
+| 2026-12-27 | `v1.2.0` | Wire protocol `v3` (`resolve.fromSetting` and `consistency: "sqlite-wal"`), `--strict` credential exclusion heuristic, and v3 examples/vectors | `new dataDirsVersion 3` (wire `[1, 2, 3]`) |

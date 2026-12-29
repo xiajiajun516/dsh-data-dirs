@@ -23,10 +23,10 @@ New test cases covering edge cases in `conformance/01-schema/`, `02-static-seman
 ### 3. Plugin Registration (`ecosystem/compatible-plugins.md`)
 We only list plugins with **verifiable public repository evidence**. Your PR should specify:
 - Repository and package name.
-- `dataDirsVersion` (`1` or `2`, or note that it is omitted and defaults to `1`).
+- `dataDirsVersion` (`1`, `2`, or `3`, or note that it is omitted and defaults to `1`).
 - Exact status: **Released** (tag/release/npm version containing the declaration), **Merged** (default branch commit containing the declaration, no release yet), or **In Progress** (public open Issue or PR).
 - Links to the PR/commit and first release tag/version, plus verification date.
-- Confirmation that the plugin's `dsh` block validates against [`schema/dsh-object.schema.json`](./schema/dsh-object.schema.json).
+- Confirmation that the plugin's `dsh` block passes `npx dsh-data-dirs validate` and validates against [`schema/dsh-object.schema.json`](./schema/dsh-object.schema.json).
 
 ### 4. Protocol Changes (RFC)
 Open a GitHub Issue titled `[RFC] <title>` describing motivation, affected wire version, security implications, backward compatibility, and proposed conformance vectors before opening an implementation PR. See [`GOVERNANCE.md`](./GOVERNANCE.md).
