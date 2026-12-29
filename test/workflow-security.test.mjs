@@ -18,14 +18,15 @@ const WORKFLOW_FILES = [CI_FILE, PUBLISH_FILE, REGISTRY_SYNC_FILE];
 // actions/<name>@<40 hex> only: tags and branches are mutable and not allowed.
 const PINNED_USE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_./-]+@[0-9a-f]{40}$/;
 
-// Automation that would merge, approve, or review a pull request must never
-// appear in CI or publish workflows.
+// Automation that would merge, approve, review, close, or reopen a pull
+// request must never appear in these workflows.
 const FORBIDDEN_AUTOMATION = [
-  ['gh pr merge / gh pr review', /\bgh\s+pr\s+(?:merge|review)\b/],
+  ['gh pr merge / review / close / reopen', /\bgh\s+pr\s+(?:merge|review|close|reopen)\b/],
   ['GraphQL mergePullRequest', /\bmergePullRequest\b/],
   ['GraphQL addPullRequestReview', /\baddPullRequestReview\b/],
   ['GraphQL approvePullRequest', /\bapprovePullRequest\b/],
   ['GraphQL enablePullRequestAutoMerge', /\benablePullRequestAutoMerge\b/],
+  ['GraphQL closePullRequest', /\bclosePullRequest\b/],
   ['REST pull merge endpoint', /\bpulls\/[^\s"'`]*\/merge\b/],
 ];
 
@@ -344,7 +345,7 @@ describe('workflow security (publish.yml hardening)', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Registry Sync workflow — Step 4.2 scope: Job A only
+// Registry Sync workflow — Step 4.3b full Job A / Job B / Job C checks
 // ---------------------------------------------------------------------------
 
 const NODE_PIN = '24.13.0';
@@ -371,12 +372,18 @@ function stepById(job, id) {
   return jobSteps(job).find((step) => pattern.test(step.lines.join('\n')));
 }
 
-describe('workflow security (registry-sync.yml, Job A only)', () => {
+describe('workflow security (registry-sync.yml, full Job A/B/C)', () => {
   const text = workflows[REGISTRY_SYNC_FILE];
   const stripped = stripComments(text);
   const blocks = topLevelBlocks(text);
   const jobs = parseJobs(text);
   const job = jobs.get('jobA');
+  const jobA = job;
+  const jobB = jobs.get('jobB');
+  const jobC = jobs.get('jobC');
+  const jobAText = jobA ? jobA.lines.join('\n') : '';
+  const jobBText = jobB ? jobB.lines.join('\n') : '';
+  const jobCText = jobC ? jobC.lines.join('\n') : '';
 
   it('is triggered only by the weekly schedule and workflow_dispatch', () => {
     const onBlock = blocks.get('on');
@@ -397,8 +404,7 @@ describe('workflow security (registry-sync.yml, Job A only)', () => {
     }
   });
 
-  it('defines only Job A at this stage', () => {
-    assert.deepEqual([...jobs.keys()], ['jobA']);
+  it('defines Job A with an explicit job name', () => {
     assert.ok(job, 'Job A must exist with id jobA');
     assert.ok(childBlocks(job.lines, 4).get('name')?.inline, 'Job A must have an explicit name');
   });
@@ -409,25 +415,29 @@ describe('workflow security (registry-sync.yml, Job A only)', () => {
     assert.doesNotMatch(stripped, /\bpull_request\b/);
     assert.doesNotMatch(stripped, /\bhead_ref\b/);
     const checkouts = checkoutSteps(text);
-    assert.equal(checkouts.length, 1);
-    assert.doesNotMatch(checkouts[0].step.lines.join('\n'), /^\s+ref:\s*\S/m);
+    assert.deepEqual(checkouts.map(({ jobId }) => jobId).sort(), ['jobA', 'jobB']);
+    for (const { jobId, step } of checkouts) {
+      assert.doesNotMatch(step.lines.join('\n'), /^\s+ref:\s*\S/m, `${jobId} checkout must not set ref`);
+    }
   });
 
-  it('grants only contents: read, passes github.token only to the sync step, and has no write side effects', () => {
-    assertNoEnvironmentOrSecrets(REGISTRY_SYNC_FILE, stripped);
+  it('keeps Job A read-only with no Environment or Secret references', () => {
+    assert.ok(jobA, 'Job A must exist');
+    assert.doesNotMatch(jobAText, /^\s+environment:/m, 'Job A must not reference an Environment');
+    assert.doesNotMatch(jobAText, /\bsecrets\s*(?:\.|\[)/, 'Job A must not reference secrets');
     assert.deepEqual(parsePermissions(job, 4), { contents: 'read' });
-    assert.doesNotMatch(stripped, /:\s*write\s*$/m, 'registry-sync.yml must not grant write permissions');
-    assert.doesNotMatch(stripped, /\bREGISTRY_SYNC_[A-Z_]+\b/);
-    assert.doesNotMatch(stripped, /\bcreate-github-app-token\b/);
-    assert.doesNotMatch(stripped, /\bdeploy[_ -]?key\b/i);
-    assert.doesNotMatch(stripped, /\bgit\s+push\b/);
-    assert.doesNotMatch(stripped, /\bgh\s+pr\b/);
-    assert.doesNotMatch(stripped, /--force(?:-with-lease)?\b/);
-    assert.doesNotMatch(stripped, /--auto\b/);
+    assert.doesNotMatch(jobAText, /:\s*write\s*$/m, 'Job A must not grant write permissions');
+    assert.doesNotMatch(jobAText, /\bREGISTRY_SYNC_[A-Z_]+\b/);
+    assert.doesNotMatch(jobAText, /\bcreate-github-app-token\b/);
+    assert.doesNotMatch(jobAText, /\bdeploy[_ -]?key\b/i);
+    assert.doesNotMatch(jobAText, /\bgit\s+push\b/);
+    assert.doesNotMatch(jobAText, /\bgh\s+pr\b/);
+    assert.doesNotMatch(jobAText, /--force(?:-with-lease)?\b/);
+    assert.doesNotMatch(jobAText, /--auto\b/);
     assert.equal(
-      [...stripped.matchAll(/\bgithub\.token\b/g)].length,
+      [...jobAText.matchAll(/\bgithub\.token\b/g)].length,
       1,
-      'github.token must be passed exactly once',
+      'github.token must be passed exactly once in Job A',
     );
     const syncStep = jobSteps(job).find((step) => /npm run registry:sync/.test(step.lines.join('\n')));
     assert.ok(syncStep, 'Job A must run npm run registry:sync');
@@ -451,9 +461,9 @@ describe('workflow security (registry-sync.yml, Job A only)', () => {
     assert.ok(setup, 'Job A must set up Node.js');
     const version = /^\s+node-version:\s*['"]?([^'"\s#]+)['"]?\s*$/m.exec(setup.lines.join('\n'))?.[1];
     assert.equal(version, NODE_PIN);
-    assert.match(stripped, /^\s+run:\s*npm ci\s*$/m);
-    assert.match(stripped, /^\s+run:\s*npm run registry:render\s*$/m);
-    assert.match(stripped, /^\s+run:\s*npm test\s*$/m);
+    assert.match(jobAText, /^\s+run:\s*npm ci\s*$/m);
+    assert.match(jobAText, /^\s+run:\s*npm run registry:render\s*$/m);
+    assert.match(jobAText, /^\s+run:\s*npm test\s*$/m);
     const syncStep = jobSteps(job).find((step) => /npm run registry:sync/.test(step.lines.join('\n')));
     assert.ok(syncStep, 'Job A must run npm run registry:sync');
     const syncText = syncStep.lines.join('\n');
@@ -502,11 +512,302 @@ describe('workflow security (registry-sync.yml, Job A only)', () => {
       /name:\s*registry-sync-\$\{\{\s*github\.run_id\s*\}\}-\$\{\{\s*github\.run_attempt\s*\}\}/,
     );
     assert.match(uploadText, /path:\s*\$\{\{\s*runner\.temp\s*\}\}\/registry-sync-artifact/);
-    assert.doesNotMatch(stripped, /download-artifact/);
+    assert.doesNotMatch(jobAText, /download-artifact/);
   });
 
   it('writes the step summary and records dry_run without write credentials', () => {
-    assert.match(stripped, /GITHUB_STEP_SUMMARY/);
-    assert.match(stripped, /inputs\.dry_run/);
+    assert.match(jobAText, /GITHUB_STEP_SUMMARY/);
+    assert.match(jobAText, /inputs\.dry_run/);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Registry Sync workflow — Step 4.3b: Job B, Job C, and the full 20-item matrix
+// ---------------------------------------------------------------------------
+
+function jobText(job) {
+  return job ? job.lines.join('\n') : '';
+}
+
+function jobIf(job) {
+  return normalizeIf(childBlocks(job.lines, 4).get('if')?.inline ?? '');
+}
+
+function jobEnvironment(job) {
+  return childBlocks(job.lines, 4).get('environment')?.inline ?? null;
+}
+
+function jobNeeds(job) {
+  const value = childBlocks(job.lines, 4).get('needs')?.inline ?? '';
+  return value
+    .replace(/^\[|\]$/g, '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+    .sort();
+}
+
+function jobOutput(job, key) {
+  const outputs = childBlocks(job.lines, 4).get('outputs');
+  if (!outputs) return null;
+  return childBlocks(outputs.lines, 6).get(key)?.inline ?? null;
+}
+
+function stepMap(step, key) {
+  const lines = step.lines;
+  const start = lines.findIndex((line) => new RegExp(`^\\s+${key}:\\s*$`).test(line));
+  if (start === -1) return new Map();
+  const baseIndent = lines[start].length - lines[start].trimStart().length;
+  const map = new Map();
+  for (let i = start + 1; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (!line.trim()) continue;
+    const leading = line.length - line.trimStart().length;
+    if (leading <= baseIndent) break;
+    const match = /^([A-Za-z0-9_-]+):(.*)$/.exec(line.slice(leading));
+    if (leading === baseIndent + 2 && match) map.set(match[1], match[2].trim());
+  }
+  return map;
+}
+
+function stepInputs(step) {
+  return stepMap(step, 'with');
+}
+
+function stepEnvVars(step) {
+  return stepMap(step, 'env');
+}
+
+function secretRefs(text) {
+  return [...text.matchAll(/\bsecrets\.([A-Z0-9_]+)\b/g)].map((match) => match[1]);
+}
+
+describe('workflow security (registry-sync.yml, Job B/C and full matrix)', () => {
+  const text = workflows[REGISTRY_SYNC_FILE];
+  const stripped = stripComments(text);
+  const blocks = topLevelBlocks(text);
+  const jobs = parseJobs(text);
+  const jobA = jobs.get('jobA');
+  const jobB = jobs.get('jobB');
+  const jobC = jobs.get('jobC');
+  const jobAText = jobText(jobA);
+  const jobBText = jobText(jobB);
+  const jobCText = jobText(jobC);
+
+  it('defines exactly jobA -> jobB -> jobC with main-only, non-dry-run conditions', () => {
+    assert.deepEqual([...jobs.keys()], ['jobA', 'jobB', 'jobC']);
+    assert.ok(jobA && jobB && jobC, 'all three jobs must exist');
+    for (const job of [jobA, jobB, jobC]) {
+      assert.ok(childBlocks(job.lines, 4).get('name')?.inline, 'each job must have an explicit name');
+    }
+    assert.deepEqual(jobNeeds(jobA), []);
+    assert.deepEqual(jobNeeds(jobB), ['jobA']);
+    assert.deepEqual(jobNeeds(jobC), ['jobA', 'jobB']);
+    assert.equal(jobIf(jobA), "github.ref == 'refs/heads/main'");
+    for (const [label, job] of [['jobB', jobB], ['jobC', jobC]]) {
+      const condition = jobIf(job);
+      assert.match(condition, /needs\.jobA\.result == 'success'/, `${label} must require Job A success`);
+      assert.match(condition, /needs\.jobA\.outputs\.has_changes == 'true'/, `${label} must require changes`);
+      assert.match(condition, /github\.ref == 'refs\/heads\/main'/, `${label} must be main-only`);
+      assert.match(condition, /inputs\.dry_run != true/, `${label} must skip dry_run`);
+    }
+    assert.match(jobIf(jobC), /needs\.jobB\.result == 'success'/);
+  });
+
+  it('binds registry-sync-push to Job B and registry-sync-pr to Job C only', () => {
+    assert.ok(jobA && jobB && jobC);
+    assert.equal(jobEnvironment(jobA), null);
+    assert.equal(jobEnvironment(jobB), 'registry-sync-push');
+    assert.equal(jobEnvironment(jobC), 'registry-sync-pr');
+    assert.doesNotMatch(stripped, /^\s+environment:\s*registry-sync\s*$/m);
+    assert.equal([...stripped.matchAll(/^\s+environment:\s*registry-sync-push\s*$/gm)].length, 1);
+    assert.equal([...stripped.matchAll(/^\s+environment:\s*registry-sync-pr\s*$/gm)].length, 1);
+    assert.doesNotMatch(jobAText, /^\s+environment:/m);
+  });
+
+  it('grants least-privilege permissions and no write scopes to any job', () => {
+    assert.ok(jobA && jobB && jobC);
+    assert.deepEqual(parsePermissions(jobA, 4), { contents: 'read' });
+    assert.deepEqual(parsePermissions(jobB, 4), { contents: 'read', 'pull-requests': 'read' });
+    assert.deepEqual(parsePermissions(jobC, 4), { contents: 'read' });
+    for (const [jobId, job] of jobs) {
+      for (const [key, value] of Object.entries(parsePermissions(job, 4) ?? {})) {
+        assert.notEqual(value, 'write', `${jobId} must not grant ${key}: write`);
+      }
+    }
+    assert.equal(blocks.has('permissions'), false, 'permissions must be job-scoped');
+    assert.ok(!Object.prototype.hasOwnProperty.call(parsePermissions(jobB, 4), 'actions'));
+  });
+
+  it('scopes Deploy Key to Job B and App credentials to Job C with no cross-use', () => {
+    assert.ok(jobA && jobB && jobC);
+    assert.deepEqual(secretRefs(jobAText), []);
+    assert.deepEqual(secretRefs(jobBText), ['REGISTRY_SYNC_DEPLOY_KEY']);
+    assert.deepEqual(secretRefs(jobCText).sort(), [
+      'REGISTRY_SYNC_APP_CLIENT_ID',
+      'REGISTRY_SYNC_APP_PRIVATE_KEY',
+    ]);
+    assert.doesNotMatch(jobAText, /REGISTRY_SYNC_/);
+    assert.doesNotMatch(jobAText, /\bsecrets\s*(?:\.|\[)/);
+    assert.doesNotMatch(jobBText, /REGISTRY_SYNC_APP_/);
+    assert.doesNotMatch(jobCText, /REGISTRY_SYNC_DEPLOY_KEY/);
+    assert.doesNotMatch(jobAText, /create-github-app-token/);
+    assert.doesNotMatch(jobBText, /create-github-app-token/);
+    const deploySecretSteps = jobSteps(jobB).filter((step) => stepEnvVars(step).has('REGISTRY_SYNC_DEPLOY_KEY'));
+    assert.equal(deploySecretSteps.length, 1, 'the Deploy Key secret must be passed to exactly one Job B step');
+    const tokenSteps = jobSteps(jobC).filter((step) =>
+      (stepUses(step) ?? '').startsWith('actions/create-github-app-token@'),
+    );
+    assert.equal(tokenSteps.length, 1, 'Job C must create the App token exactly once');
+  });
+
+  it('passes github.token only to the read-only steps that need it', () => {
+    assert.ok(jobA && jobB && jobC);
+    assert.equal([...jobAText.matchAll(/\bgithub\.token\b/g)].length, 1);
+    assert.equal([...jobBText.matchAll(/\bgithub\.token\b/g)].length, 1);
+    assert.equal([...jobCText.matchAll(/\bgithub\.token\b/g)].length, 0);
+    const inspectStep = jobSteps(jobB).find((step) => /gh pr list/.test(step.lines.join('\n')));
+    assert.ok(inspectStep, 'Job B must inspect PR state with gh pr list');
+    assert.equal(stepEnvVars(inspectStep).get('GH_TOKEN'), '${{ github.token }}');
+  });
+
+  it('downloads the exact current-run artifact with only name and path', () => {
+    assert.ok(jobB);
+    const download = jobSteps(jobB).find((step) => (stepUses(step) ?? '').startsWith('actions/download-artifact@'));
+    assert.ok(download, 'Job B must download the Job A artifact');
+    const inputs = stepInputs(download);
+    assert.deepEqual([...inputs.keys()].sort(), ['name', 'path']);
+    assert.equal(inputs.get('name'), 'registry-sync-${{ github.run_id }}-${{ github.run_attempt }}');
+    assert.equal(inputs.get('path'), '${{ runner.temp }}/registry-sync-artifact');
+    assert.doesNotMatch(jobBText, /\/actions\/(?:runs|artifacts)\b/);
+    assert.doesNotMatch(jobBText, /github-token|merge-multiple|pattern:|run-id:|repository:/);
+  });
+
+  it('verifies artifact manifest, whitelist, symlinks, and exact file set before use', () => {
+    assert.ok(jobB);
+    assert.match(jobBText, /SHA256SUMS/);
+    assert.match(jobBText, /sha256sum -c --strict SHA256SUMS/);
+    assert.match(jobBText, /find \. -type l/);
+    assert.match(jobBText, /find \. -type f/);
+    assert.match(jobBText, /duplicate manifest path/i);
+    assert.match(jobBText, /outside whitelist/i);
+    assert.match(jobBText, /file set does not match/i);
+    for (const file of ALLOWED_GENERATED_PATHS) {
+      assert.ok(jobBText.includes(`"${file}"`), `Job B whitelist must include ${file}`);
+    }
+    assert.match(jobBText, /git diff --cached --name-only/);
+    assert.match(jobBText, /git diff --name-only/);
+    assert.match(jobBText, /git merge-base --is-ancestor/);
+  });
+
+  it('checks run context, open PR, manual commits, and fast-forward without force', () => {
+    assert.ok(jobB);
+    assert.match(jobBText, /WORKFLOW_NAME:/);
+    assert.match(jobBText, /\[ "\$WORKFLOW_NAME" = "Registry Sync" \]/);
+    assert.match(jobBText, /\[ "\$REF_NAME" = "refs\/heads\/main" \]/);
+    assert.match(jobBText, /schedule\|workflow_dispatch/);
+    assert.match(jobBText, /gh pr list/);
+    assert.match(jobBText, /--state open/);
+    assert.match(jobBText, /open PR count/i);
+    assert.match(jobBText, /refusing to modify branch/i);
+    assert.match(jobBText, /git rev-list/);
+    assert.match(jobBText, /--format=%ae/);
+    assert.match(jobBText, /--format=%B/);
+    assert.match(jobBText, /Automated-By: dsh-data-dirs-registry-sync/);
+    assert.match(jobBText, /git merge-base --is-ancestor/);
+    assert.doesNotMatch(jobBText, /--force(?:-with-lease)?\b/);
+    assert.doesNotMatch(jobBText, /\bpush\s+-f\b/);
+    const ghPrSubcommands = [
+      ...new Set([...jobBText.matchAll(/\bgh\s+pr\s+([a-z-]+)/g)].map((match) => match[1])),
+    ];
+    assert.deepEqual(ghPrSubcommands, ['list'], 'Job B may only read PR metadata');
+  });
+
+  it('pushes only the fixed automation branch and never runs project scripts', () => {
+    assert.ok(jobB && jobC);
+    const pushStep = jobSteps(jobB).find((step) => /\bgit push\b/.test(step.lines.join('\n')));
+    assert.ok(pushStep, 'Job B must push');
+    const pushText = pushStep.lines.join('\n');
+    assert.match(pushText, /HEAD:refs\/heads\/automation\/registry-sync/);
+    assert.doesNotMatch(pushText, /refs\/heads\/main/);
+    assert.doesNotMatch(pushText, /--force|-f\b/);
+    assert.doesNotMatch(jobBText, /\bnpm\b|node\s+scripts\/|npm\s+ci|npm\s+test/);
+    assert.doesNotMatch(jobCText, /\bnpm\b|node\s+scripts\//);
+    assert.doesNotMatch(jobBText + '\n' + jobCText, /upload-artifact/);
+    assert.doesNotMatch(jobBText + '\n' + jobCText, /\bsource\s+["']?\$artifact|\bchmod\s+\+x\b/);
+  });
+
+  it('uses fixed known_hosts, strict host checking, and always cleans up SSH files', () => {
+    assert.ok(jobB);
+    assert.match(jobBText, /-o IdentitiesOnly=yes/);
+    assert.match(jobBText, /-o UserKnownHostsFile=/);
+    assert.match(jobBText, /-o StrictHostKeyChecking=yes/);
+    assert.ok(
+      jobBText.includes('github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl'),
+      'Job B must embed the fixed GitHub ED25519 host key',
+    );
+    assert.doesNotMatch(jobBText, /ssh-keyscan/);
+    assert.doesNotMatch(jobBText, /StrictHostKeyChecking=no/);
+    const cleanup = jobSteps(jobB).find((step) => /rm -f .*registry-sync-deploy-key/.test(step.lines.join('\n')));
+    assert.ok(cleanup, 'Job B must remove temporary SSH material');
+    assert.match(cleanup.lines.join('\n'), /^\s+if:\s*always\(\)\s*$/m);
+  });
+
+  it('requests a minimal App token using client-id with read-only contents', () => {
+    assert.ok(jobC);
+    const tokenStep = jobSteps(jobC).find((step) =>
+      (stepUses(step) ?? '').startsWith('actions/create-github-app-token@'),
+    );
+    assert.ok(tokenStep, 'Job C must use actions/create-github-app-token');
+    const inputs = stepInputs(tokenStep);
+    assert.equal(inputs.get('client-id'), '${{ secrets.REGISTRY_SYNC_APP_CLIENT_ID }}');
+    assert.equal(inputs.get('private-key'), '${{ secrets.REGISTRY_SYNC_APP_PRIVATE_KEY }}');
+    assert.equal(inputs.get('permission-contents'), 'read');
+    assert.equal(inputs.get('permission-pull-requests'), 'write');
+    assert.equal(inputs.get('skip-token-revoke'), 'false');
+    assert.ok(!inputs.has('app-id'), 'client-id must be preferred over app-id');
+    assert.deepEqual(
+      [...inputs.keys()].filter((key) => key.startsWith('permission-')).sort(),
+      ['permission-contents', 'permission-pull-requests'],
+    );
+  });
+
+  it('creates or updates only its own PR and never merges, reviews, or closes', () => {
+    assert.ok(jobC);
+    const subcommands = [
+      ...new Set([...jobCText.matchAll(/\bgh\s+pr\s+([a-z-]+)/g)].map((match) => match[1])),
+    ].sort();
+    assert.deepEqual(subcommands, ['create', 'edit', 'list', 'view']);
+    assert.match(jobCText, /steps\.app-token\.outputs\.app-slug/);
+    assert.match(jobCText, /actor="\$\{APP_SLUG\}\[bot\]"/);
+    assert.match(jobCText, /HEAD_SHA/);
+    assert.match(jobCText, /--base main/);
+    assert.match(jobCText, /--head "\$BRANCH"|--head \$BRANCH|--head "\$\{BRANCH\}"/);
+    assert.doesNotMatch(jobCText, /--auto\b/);
+    assert.doesNotMatch(jobCText, /download-artifact/);
+    assert.ok(!jobSteps(jobC).some((step) => (stepUses(step) ?? '').startsWith('actions/checkout@')));
+    const prSteps = jobSteps(jobC).filter((step) => /gh pr (?:list|create|edit|view)/.test(step.lines.join('\n')));
+    assert.ok(prSteps.length >= 1);
+    for (const step of prSteps) {
+      assert.equal(stepEnvVars(step).get('GH_TOKEN'), '${{ steps.app-token.outputs.token }}');
+      assert.deepEqual(secretRefs(step.lines.join('\n')), []);
+    }
+    assert.equal(
+      [...jobCText.matchAll(/steps\.app-token\.outputs\.token/g)].length,
+      1,
+      'the App token must only be passed to the PR step',
+    );
+  });
+
+  it('wires Job B head_sha into Job C and keeps outputs minimal', () => {
+    assert.ok(jobA && jobB && jobC);
+    assert.equal(jobOutput(jobB, 'head_sha'), '${{ steps.prepare.outputs.head_sha }}');
+    assert.ok(jobOutput(jobA, 'has_changes'));
+    const prepareStep = stepById(jobB, 'prepare');
+    assert.ok(prepareStep, 'Job B must expose a step with id prepare');
+    const prepareText = prepareStep.lines.join('\n');
+    assert.match(prepareText, /head_sha=\$head_sha/);
+    assert.match(prepareText, /GITHUB_OUTPUT/);
+    assert.match(jobCText, /needs\.jobB\.outputs\.head_sha/);
   });
 });
