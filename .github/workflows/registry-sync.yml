@@ -1,0 +1,172 @@
+name: Registry Sync
+
+on:
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+    inputs:
+      discover_search:
+        description: Run discovery search during registry sync
+        required: false
+        default: false
+        type: boolean
+      dry_run:
+        description: Report only; downstream write jobs must not run
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: registry-sync-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # Step 4.2 scope: read-only Job A only. Job B (push) and Job C (PR) are not
+  # part of this stage and must not read any credential.
+  jobA:
+    name: Sync, render, and test (read-only)
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      has_changes: ${{ steps.diff.outputs.has_changes }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.13.0'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Restore registry sync state cache
+        # Cache only holds ETag/failure state and is never required for
+        # correctness; a cache outage must not fail the sync.
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/registry-sync-state.json
+          key: registry-sync-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            registry-sync-state-
+
+      - name: Sync registry
+        env:
+          DISCOVER_SEARCH: ${{ inputs.discover_search }}
+        run: |
+          set -euo pipefail
+          args=(--state-file "$RUNNER_TEMP/registry-sync-state.json")
+          if [ "${DISCOVER_SEARCH:-false}" = "true" ]; then
+            args+=(--discover-search)
+          fi
+          npm run registry:sync -- "${args[@]}"
+
+      - name: Render registry docs
+        run: npm run registry:render
+
+      - name: Run tests
+        run: npm test
+
+      - name: Validate changed paths and detect changes
+        id: diff
+        run: |
+          set -euo pipefail
+          allowed=(
+            "registry/plugins.json"
+            "ecosystem/compatible-plugins.md"
+            "ecosystem/compatible-plugins.zh-CN.md"
+            "README.md"
+            "README.zh-CN.md"
+          )
+          changed_file="$RUNNER_TEMP/registry-sync-changed.txt"
+          {
+            git -c core.quotepath=false diff --name-only
+            git -c core.quotepath=false ls-files --others --exclude-standard
+          } | sort -u > "$changed_file"
+
+          unexpected=0
+          while IFS= read -r file; do
+            [ -z "$file" ] && continue
+            matched=false
+            for ok in "${allowed[@]}"; do
+              if [ "$file" = "$ok" ]; then
+                matched=true
+                break
+              fi
+            done
+            if [ "$matched" != "true" ]; then
+              echo "::error::Unexpected changed path: $file"
+              unexpected=1
+            fi
+          done < "$changed_file"
+
+          if [ "$unexpected" -ne 0 ]; then
+            exit 1
+          fi
+
+          if [ -s "$changed_file" ]; then
+            has_changes=true
+          else
+            has_changes=false
+          fi
+          echo "has_changes=$has_changes" >> "$GITHUB_OUTPUT"
+          echo "Changed files:"
+          cat "$changed_file"
+
+      - name: Prepare artifact and SHA256 manifest
+        if: steps.diff.outputs.has_changes == 'true' && inputs.dry_run != true
+        run: |
+          set -euo pipefail
+          staging="$RUNNER_TEMP/registry-sync-artifact"
+          rm -rf "$staging"
+          mkdir -p "$staging"
+          mapfile -t files < "$RUNNER_TEMP/registry-sync-changed.txt"
+          for file in "${files[@]}"; do
+            mkdir -p "$staging/$(dirname "$file")"
+            cp "$file" "$staging/$file"
+          done
+          (cd "$staging" && sha256sum "${files[@]}" > SHA256SUMS)
+
+      - name: Upload registry sync artifact
+        if: steps.diff.outputs.has_changes == 'true' && inputs.dry_run != true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: registry-sync-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/registry-sync-artifact
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Write workflow summary
+        if: always()
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          HAS_CHANGES: ${{ steps.diff.outputs.has_changes }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          {
+            echo "## Registry Sync (read-only Job A)"
+            echo ""
+            echo "- Event: \`${EVENT_NAME}\` on \`${REF_NAME}\`"
+            echo "- Run: ${RUN_ID} attempt ${RUN_ATTEMPT}"
+            echo "- has_changes: \`${HAS_CHANGES:-false}\`"
+            echo "- dry_run: \`${DRY_RUN:-false}\`"
+            if [ "${DRY_RUN:-false}" = "true" ]; then
+              echo "- dry-run mode: summary only; artifact is not built and no write credentials are generated"
+            fi
+            if [ "${HAS_CHANGES:-false}" = "true" ]; then
+              echo "- Changed paths:"
+              sed 's/^/  - /' "$RUNNER_TEMP/registry-sync-changed.txt"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

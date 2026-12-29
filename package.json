@@ -51,7 +51,7 @@
     "node": ">=20.0.0"
   },
   "scripts": {
-    "test": "node conformance/run-schema-suite.mjs && node scripts/render-registry.mjs --check && node --test test/cli.test.mjs test/registry.test.mjs",
+    "test": "node conformance/run-schema-suite.mjs && node scripts/render-registry.mjs --check && node --test test/cli.test.mjs test/registry.test.mjs test/workflow-security.test.mjs",
     "validate": "node bin/dsh-data-dirs.mjs validate",
     "registry:sync": "node scripts/sync-registry.mjs",
     "registry:render": "node scripts/render-registry.mjs",
