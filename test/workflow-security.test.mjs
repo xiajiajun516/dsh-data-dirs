@@ -413,18 +413,29 @@ describe('workflow security (registry-sync.yml, Job A only)', () => {
     assert.doesNotMatch(checkouts[0].step.lines.join('\n'), /^\s+ref:\s*\S/m);
   });
 
-  it('grants only contents: read and has no credentials or write side effects', () => {
+  it('grants only contents: read, passes github.token only to the sync step, and has no write side effects', () => {
     assertNoEnvironmentOrSecrets(REGISTRY_SYNC_FILE, stripped);
     assert.deepEqual(parsePermissions(job, 4), { contents: 'read' });
     assert.doesNotMatch(stripped, /:\s*write\s*$/m, 'registry-sync.yml must not grant write permissions');
     assert.doesNotMatch(stripped, /\bREGISTRY_SYNC_[A-Z_]+\b/);
     assert.doesNotMatch(stripped, /\bcreate-github-app-token\b/);
     assert.doesNotMatch(stripped, /\bdeploy[_ -]?key\b/i);
-    assert.doesNotMatch(stripped, /\bgithub\.token\b/);
     assert.doesNotMatch(stripped, /\bgit\s+push\b/);
     assert.doesNotMatch(stripped, /\bgh\s+pr\b/);
     assert.doesNotMatch(stripped, /--force(?:-with-lease)?\b/);
     assert.doesNotMatch(stripped, /--auto\b/);
+    assert.equal(
+      [...stripped.matchAll(/\bgithub\.token\b/g)].length,
+      1,
+      'github.token must be passed exactly once',
+    );
+    const syncStep = jobSteps(job).find((step) => /npm run registry:sync/.test(step.lines.join('\n')));
+    assert.ok(syncStep, 'Job A must run npm run registry:sync');
+    assert.match(
+      syncStep.lines.join('\n'),
+      /^\s+GITHUB_TOKEN:\s*\$\{\{\s*github\.token\s*\}\}\s*$/m,
+      'the read-only GITHUB_TOKEN must be passed to the sync step only',
+    );
   });
 
   it('bounds runtime with concurrency and timeout, and keeps cache optional', () => {

@@ -61,6 +61,7 @@ jobs:
       - name: Sync registry
         env:
           DISCOVER_SEARCH: ${{ inputs.discover_search }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           args=(--state-file "$RUNNER_TEMP/registry-sync-state.json")
