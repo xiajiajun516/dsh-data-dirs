@@ -4,9 +4,9 @@
   "validatorVersion": "1.2.0",
   "upstreamCatalogs": {
     "awesome-dsh-plugin": {
-      "catalogVersion": "2026.1230.43594",
-      "catalogSha": "beb7349c3d93d877ca8ae03b7fbdce37c7fa54150dc8b4a367a783aed2a2b72a",
-      "pluginsJsonSha256": "77d2475cd7c5d3d505dd8630151f53529dd5202cc37db725056c14f14e777015"
+      "catalogVersion": "2026.1230.43595",
+      "catalogSha": "9469427816618a053d982e4249d5659f95478568154992c7e8565f6fd94bc5d8",
+      "pluginsJsonSha256": "f7d78dff44a0462b14ae2c3d8f7a4f2dcbafd12209c28a3b84139eae8938636f"
     }
   },
   "plugins": [
@@ -187,6 +187,59 @@
         "areaCount": 11,
         "validatorVersion": "1.2.0",
         "verifiedAt": "2026-12-30T14:25:28.369Z"
+      }
+    },
+    {
+      "id": "escapekarma/dsh-memory-evolve",
+      "repo": "EscapeKarma/dsh-memory-evolve",
+      "repoUrl": "https://github.com/EscapeKarma/dsh-memory-evolve",
+      "packageName": "@escapekarma49/dsh-memory-evolve",
+      "status": "verified",
+      "verificationLevel": "static-only",
+      "endToEndTested": false,
+      "protocolVersion": 3,
+      "declaredDirs": [
+        {
+          "path": "memories",
+          "root": "dshHome",
+          "role": "config",
+          "childCount": 0
+        }
+      ],
+      "areaCount": 1,
+      "strictPassed": false,
+      "warningCount": 0,
+      "strictWarningCount": 1,
+      "errors": [],
+      "staleReason": null,
+      "source": "github-search",
+      "discoveredBy": [
+        "awesome-dsh-plugin",
+        "github-search"
+      ],
+      "upstreamCategory": null,
+      "summary": null,
+      "evidence": {
+        "repo": "EscapeKarma/dsh-memory-evolve",
+        "defaultBranch": "main",
+        "commitSha": "eed50b3a8ac67492a04a149c0bfb6f3442483269",
+        "manifestPath": "package.json",
+        "manifestUrl": "https://github.com/EscapeKarma/dsh-memory-evolve/blob/eed50b3a8ac67492a04a149c0bfb6f3442483269/package.json",
+        "manifestSha256": "558924fa91a71711a1fec29dd0b09d208c8976a46f174165927eb91a44ae3870",
+        "manifestBytes": 3063,
+        "latestTag": "v26092802",
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-30T16:36:33.905Z",
+        "trackingUrl": null
+      },
+      "lastVerified": {
+        "commitSha": "eed50b3a8ac67492a04a149c0bfb6f3442483269",
+        "manifestPath": "package.json",
+        "manifestSha256": "558924fa91a71711a1fec29dd0b09d208c8976a46f174165927eb91a44ae3870",
+        "protocolVersion": 3,
+        "areaCount": 1,
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-30T16:36:33.905Z"
       }
     },
     {

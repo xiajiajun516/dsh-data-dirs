@@ -70,6 +70,7 @@ Listing means **static validation only**: it confirms that `package.json` follow
 | `@ash-qw/dsh-theme-prts` | [`ash-qw/dsh-theme-prts`](https://github.com/ash-qw/dsh-theme-prts) | `v2` | 3 | Static Verified |
 | `@dickpy/dsh-imagegen` | [`dickpy/dsh-imagegen`](https://github.com/dickpy/dsh-imagegen) | `v2` | 10 | Static Verified |
 | `dsh-plugin-wallpaper-engine` | [`elysia395/dsh-wallpaper-engine`](https://github.com/elysia395/dsh-wallpaper-engine) | `v1` | 11 | Static Verified |
+| `@escapekarma49/dsh-memory-evolve` | [`EscapeKarma/dsh-memory-evolve`](https://github.com/EscapeKarma/dsh-memory-evolve) | `v3` | 1 | Static Verified |
 | `@mengbot/mem` | [`EternalNight996/memory-eternal`](https://github.com/EternalNight996/memory-eternal) | `v3` | 7 | Static Verified |
 | `@iasiv5/dsh-skins` | [`iasiv5/dsh-skins`](https://github.com/iasiv5/dsh-skins) | `v2` | 2 | Static Verified |
 | `dsh-warp-prism` | [`kamasylvia/dsh-warp-prism`](https://github.com/kamasylvia/dsh-warp-prism) | `v1` | 1 | Static Verified |
@@ -79,7 +80,7 @@ Listing means **static validation only**: it confirms that `package.json` follow
 | `@modusensus/dsh-mneme` | [`slow-stack/mneme`](https://github.com/slow-stack/mneme) | `v3` | 7 | Static Verified |
 | `dsh-computer-use-win` | [`Yu-tao-Li/dsh-computer-use-win`](https://github.com/Yu-tao-Li/dsh-computer-use-win) | `v2` | 2 | Static Verified |
 
-**11** statically verified plugin(s); see full list and evidence in [`ecosystem/compatible-plugins.md`](./ecosystem/compatible-plugins.md).
+**12** statically verified plugin(s); see full list and evidence in [`ecosystem/compatible-plugins.md`](./ecosystem/compatible-plugins.md).
 <!-- REGISTRY:END -->
 
 ### How the Registry Is Maintained
