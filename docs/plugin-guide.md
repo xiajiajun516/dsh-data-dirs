@@ -82,6 +82,8 @@ No runtime dependency is required. Start with the smallest declaration that matc
 
 Explore validated examples in [`examples/README.md`](../examples/README.md), including nested `children`, `env` overrides, and full v2/v3 coverage.
 
+**Keep mutually dependent data in one area**: `children` are independently selectable and restorable. If a configuration file references asset files and both must travel together (for example, state whose garbage collector deletes unreferenced assets), do not split them into parent/child areas; declare the directory as a single area so a partial restore cannot leave dangling references. Reserve `children` for subdirectories with a genuinely independent backup/restore lifecycle.
+
 ## 3. Validating Locally and in CI
 
 Run the zero-dependency offline CLI (Node.js `>= 20`):
@@ -122,6 +124,20 @@ if (!result.ok) {
   process.exit(1);
 }
 ```
+
+For unit tests, assert on the result directly:
+
+```js
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import { validateManifest } from 'dsh-data-dirs';
+
+const pkg = JSON.parse(readFileSync('package.json', 'utf8')); // point at the manifest being declared
+const result = validateManifest(pkg, { strict: true });
+assert.ok(result.ok, result.diagnostics.map(d => d.message).join('\n'));
+```
+
+`validateManifest` validates the declaration only; it does not know how your plugin resolves directories at runtime. Keep a separate test pinning `dataDirs[].path` to your runtime path logic (for example, `dataDirForProfile()`).
 
 ## 4. Security Self-Check Before Release
 

@@ -82,6 +82,8 @@
 
 更多经 CI 校验的示例（含嵌套 `children`、`env` 覆盖及完整 v2/v3 用例）见 [`examples/README.md`](../examples/README.md)。
 
+**相互依赖的数据放在同一个区域**：`children` 中的父子区域可被独立勾选和恢复。如果配置文件引用了资源文件、两者必须同进同出（例如状态文件引用的资源在失去引用后会被垃圾回收清理），不要把它们拆成父子区域，直接把目录声明为单个区域，避免部分恢复后出现悬空引用或数据丢失。`children` 只用于备份/恢复生命周期真正独立的子目录。
+
 ## 3. 在本地与 CI 中验证
 
 直接运行零运行时依赖的离线 CLI（需 Node.js `>= 20`）：
@@ -122,6 +124,20 @@ if (!result.ok) {
   process.exit(1);
 }
 ```
+
+在单元测试中可以直接对结果做断言：
+
+```js
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import { validateManifest } from 'dsh-data-dirs';
+
+const pkg = JSON.parse(readFileSync('package.json', 'utf8')); // 按声明所在的 manifest 路径调整
+const result = validateManifest(pkg, { strict: true });
+assert.ok(result.ok, result.diagnostics.map(d => d.message).join('\n'));
+```
+
+`validateManifest` 只校验声明本身，不知道插件运行期如何解析目录；请保留单独的测试，把 `dataDirs[].path` 钉在你们的运行期路径逻辑上（例如 `dataDirForProfile()`）。
 
 ## 4. 发布前安全自查
 

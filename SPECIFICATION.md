@@ -192,6 +192,8 @@ Each field is documented in four parts: **What it is**, **When to use it**, **Mi
 
 **When to use it**: When a subdirectory needs a different `role` or independent selection, or when the parent uses an `include` whitelist or `backup: "skip"` container to ignore many cache/temp directories while backing up specific child directories. Parents do **not** need an explicit `id` to have `children`, and `backup: "skip"` / `role: "cache"` parents are allowed as path/`env` containers. Child `path` is written relative to the parent (e.g. `"media"` or `"media/assets"`).
 
+**Consistency note (non-normative)**: Split subdirectories into `children` only when each area can be selected, exported, and restored independently. Consumers may let users pick parent and child areas separately, so do not split a configuration-and-assets set that must travel together (for example, a state file and the asset files it references, which a garbage collector may delete when they are no longer referenced) into separate parent/child areas: a partial restore could leave dangling references or lose data. Declare such a set as a single area (one `role`, typically `config`) instead.
+
 **Minimal example**:
 
 ```json

@@ -18,6 +18,7 @@ Every release entry explicitly states: `Protocol impact: none | schema-clarifica
 ### Changed
 - Unified strict-mode `ok` contract across the programmatic API (`validateDshObject` / `validateManifest` with `{ strict: true }`) and CLI (`--strict`): warnings now cause `ok: false` in both surfaces. Default non-strict mode remains unchanged (`ok` reflects errors only). See `docs/compatibility.md` §5.
 - Updated `src/validator.mjs` to use `Object.hasOwn()` for manifest/area/resolve property checks.
+- **Docs**: Clarified in `SPECIFICATION.md` / `SPECIFICATION.zh-CN.md` §2.5 and both plugin guides that `children` should only split areas with an independent select/export/restore lifecycle, and that mutually dependent configuration-and-asset sets should be declared as a single area. Added a `node:assert/strict` example for `validateManifest` and the path-pinning caveat to both plugin guides (no wire semantics changed).
 
 ### Added
 - Strict RFC 8259 duplicate JSON key scanner (`findDuplicateJsonKeys`) in `conformance/run-schema-suite.mjs`, enforced on all `schema/*.json` and `conformance/**/*.json` files.
