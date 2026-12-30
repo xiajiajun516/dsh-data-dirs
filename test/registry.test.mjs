@@ -475,6 +475,76 @@ describe('Sync Engine: upstream catalog, network error matrix & offline runSync'
     assert.deepEqual(r4.catalogState, { catalogVersion: '2026.1229.1', catalogSha, pluginsJsonSha256: pluginsSha });
   });
 
+  it('rejects upstream catalog JSON containing duplicate keys and falls back safely', async () => {
+    const feed = {
+      id: 'awesome-dsh-plugin',
+      type: 'awesome-dsh-plugin-catalog',
+      enabled: true,
+      metaUrl: 'https://registry.npmjs.org/dsh-plugin-catalog/latest',
+      versionedUrlTemplate: 'https://cdn.jsdelivr.net/npm/dsh-plugin-catalog@{version}/plugins.json',
+      urls: [
+        'https://cdn.jsdelivr.net/npm/dsh-plugin-catalog/plugins.json',
+        'https://awesome-dsh-plugin.com/plugins.json',
+      ],
+    };
+    const noSleep = async () => {};
+    const prevCatalogState = {
+      catalogVersion: '2026.1229.1',
+      catalogSha: SHA64_1,
+      pluginsJsonSha256: sha256(Buffer.from('previous catalog', 'utf8')),
+    };
+    const validCatalog = JSON.stringify({
+      plugins: [{ url: 'https://github.com/o/p', category: 'tools', description: { en: 'Hi' } }],
+    });
+    const duplicateTopLevel = '{"plugins":[],"plugins":[{"url":"https://github.com/o/p","category":"tools","description":{"en":"Hi"}}]}';
+    const duplicateNested = '{"plugins":[{"url":"https://github.com/o/p","url":"https://github.com/o/p2","category":"tools","description":{"en":"Hi"}}]}';
+
+    // 1. Every catalog URL contains duplicate keys -> rejected, state preserved, no entries
+    const r1 = await syncAwesomeCatalog({
+      feed,
+      prevCatalogState,
+      fetchImpl: async (u) => {
+        if (u === feed.metaUrl) return makeResponse({ version: '2026.1229.2', catalogSha: SHA64_2 });
+        return makeResponse(duplicateTopLevel);
+      },
+      sleepImpl: noSleep,
+    });
+    assert.equal(r1.status, 'error');
+    assert.deepEqual(r1.entries, []);
+    assert.equal(r1.warning, 'catalog-duplicate-json-keys');
+    assert.deepEqual(r1.catalogState, prevCatalogState);
+    assert.equal(r1.ephemeralFeedState.lastError, 'catalog-duplicate-json-keys');
+
+    // 2. Duplicate keys nested inside a catalog entry are also rejected
+    const r2 = await syncAwesomeCatalog({
+      feed,
+      prevCatalogState,
+      fetchImpl: async (u) => {
+        if (u === feed.metaUrl) return makeResponse({ version: '2026.1229.2', catalogSha: SHA64_2 });
+        return makeResponse(duplicateNested);
+      },
+      sleepImpl: noSleep,
+    });
+    assert.equal(r2.status, 'error');
+    assert.equal(r2.warning, 'catalog-duplicate-json-keys');
+
+    // 3. Primary URL has duplicate keys but the GitHub Pages fallback is clean -> updated from fallback
+    const r3 = await syncAwesomeCatalog({
+      feed,
+      prevCatalogState,
+      fetchImpl: async (u) => {
+        if (u === feed.metaUrl) return makeResponse({ version: '2026.1229.2', catalogSha: SHA64_2 });
+        if (u.includes('cdn.jsdelivr.net')) return makeResponse(duplicateTopLevel);
+        return makeResponse(validCatalog);
+      },
+      sleepImpl: noSleep,
+    });
+    assert.equal(r3.status, 'updated');
+    assert.equal(r3.warning, null);
+    assert.equal(r3.entries.length, 1);
+    assert.equal(r3.entries[0].repo, 'o/p');
+  });
+
   it('handles streaming byte limits, retries, 404/410, default branch changes, and Code Search degradation', async () => {
     const noSleep = async () => {};
 
