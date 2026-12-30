@@ -6,10 +6,75 @@
     "awesome-dsh-plugin": {
       "catalogVersion": "2026.1230.43594",
       "catalogSha": "beb7349c3d93d877ca8ae03b7fbdce37c7fa54150dc8b4a367a783aed2a2b72a",
-      "pluginsJsonSha256": "b1ce148484ef043a2b3b8fb1becebd02685c9e73bc3259aadda08d02df8e60c9"
+      "pluginsJsonSha256": "77d2475cd7c5d3d505dd8630151f53529dd5202cc37db725056c14f14e777015"
     }
   },
   "plugins": [
+    {
+      "id": "ash-qw/dsh-theme-prts",
+      "repo": "ash-qw/dsh-theme-prts",
+      "repoUrl": "https://github.com/ash-qw/dsh-theme-prts",
+      "packageName": "@ash-qw/dsh-theme-prts",
+      "status": "verified",
+      "verificationLevel": "static-only",
+      "endToEndTested": false,
+      "protocolVersion": 2,
+      "declaredDirs": [
+        {
+          "path": "plugins/dsh-theme-prts/emblems",
+          "root": "dshHome",
+          "role": "assets",
+          "childCount": 0
+        },
+        {
+          "path": "plugins/dsh-theme-prts/backgrounds",
+          "root": "dshHome",
+          "role": "assets",
+          "childCount": 0
+        },
+        {
+          "path": "plugins/dsh-theme-prts/avatars",
+          "root": "dshHome",
+          "role": "assets",
+          "childCount": 0
+        }
+      ],
+      "areaCount": 3,
+      "strictPassed": true,
+      "warningCount": 0,
+      "strictWarningCount": 0,
+      "errors": [],
+      "staleReason": null,
+      "source": "github-search",
+      "discoveredBy": [
+        "awesome-dsh-plugin",
+        "github-search"
+      ],
+      "upstreamCategory": null,
+      "summary": null,
+      "evidence": {
+        "repo": "ash-qw/dsh-theme-prts",
+        "defaultBranch": "main",
+        "commitSha": "1acda108d169f94bc6abfd97a4b56c3c040c1c82",
+        "manifestPath": "package.json",
+        "manifestUrl": "https://github.com/ash-qw/dsh-theme-prts/blob/1acda108d169f94bc6abfd97a4b56c3c040c1c82/package.json",
+        "manifestSha256": "8bb0ba158ef523b5d174d7536bee685852891f1f99238df02387ccc1af7408b7",
+        "manifestBytes": 3278,
+        "latestTag": "v5.5.4",
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-30T15:47:46.725Z",
+        "trackingUrl": null
+      },
+      "lastVerified": {
+        "commitSha": "1acda108d169f94bc6abfd97a4b56c3c040c1c82",
+        "manifestPath": "package.json",
+        "manifestSha256": "8bb0ba158ef523b5d174d7536bee685852891f1f99238df02387ccc1af7408b7",
+        "protocolVersion": 2,
+        "areaCount": 3,
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-30T15:47:46.725Z"
+      }
+    },
     {
       "id": "dickpy/dsh-imagegen",
       "repo": "dickpy/dsh-imagegen",
@@ -36,7 +101,8 @@
       "source": "seed",
       "discoveredBy": [
         "awesome-dsh-plugin",
-        "seed"
+        "seed",
+        "github-search"
       ],
       "upstreamCategory": "vision",
       "summary": {
@@ -92,7 +158,8 @@
       "source": "seed",
       "discoveredBy": [
         "awesome-dsh-plugin",
-        "seed"
+        "seed",
+        "github-search"
       ],
       "upstreamCategory": "theme",
       "summary": {
@@ -120,6 +187,95 @@
         "areaCount": 11,
         "validatorVersion": "1.2.0",
         "verifiedAt": "2026-12-30T14:25:28.369Z"
+      }
+    },
+    {
+      "id": "eternalnight996/memory-eternal",
+      "repo": "EternalNight996/memory-eternal",
+      "repoUrl": "https://github.com/EternalNight996/memory-eternal",
+      "packageName": "@mengbot/mem",
+      "status": "verified",
+      "verificationLevel": "static-only",
+      "endToEndTested": false,
+      "protocolVersion": 3,
+      "declaredDirs": [
+        {
+          "path": "memory-vault",
+          "root": "dshHome",
+          "role": "config",
+          "childCount": 0
+        },
+        {
+          "path": "memory-spaces",
+          "root": "dshHome",
+          "role": "config",
+          "childCount": 0
+        },
+        {
+          "path": "memory-eternal.working",
+          "root": "dshHome",
+          "role": "config",
+          "childCount": 0
+        },
+        {
+          "path": "memory-eternal-config.json",
+          "root": "dshHome",
+          "role": "config",
+          "childCount": 0
+        },
+        {
+          "path": "memory-eternal-config-overrides.json",
+          "root": "dshHome",
+          "role": "config",
+          "childCount": 0
+        },
+        {
+          "path": "memory-eternal-active-vault.json",
+          "root": "dshHome",
+          "role": "config",
+          "childCount": 0
+        },
+        {
+          "path": "memory-eternal-mcp-mount.json",
+          "root": "dshHome",
+          "role": "config",
+          "childCount": 0
+        }
+      ],
+      "areaCount": 7,
+      "strictPassed": false,
+      "warningCount": 0,
+      "strictWarningCount": 3,
+      "errors": [],
+      "staleReason": null,
+      "source": "github-search",
+      "discoveredBy": [
+        "awesome-dsh-plugin",
+        "github-search"
+      ],
+      "upstreamCategory": null,
+      "summary": null,
+      "evidence": {
+        "repo": "EternalNight996/memory-eternal",
+        "defaultBranch": "main",
+        "commitSha": "4db1a13b0f092aeaacd2dddfdea4c2202c7e8979",
+        "manifestPath": "package.json",
+        "manifestUrl": "https://github.com/EternalNight996/memory-eternal/blob/4db1a13b0f092aeaacd2dddfdea4c2202c7e8979/package.json",
+        "manifestSha256": "22a81eb4aa261bbdfee24a2979e0905357174cf0f350386970f53a4e59a7b7eb",
+        "manifestBytes": 14685,
+        "latestTag": "v0.62.2",
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-30T15:47:46.725Z",
+        "trackingUrl": null
+      },
+      "lastVerified": {
+        "commitSha": "4db1a13b0f092aeaacd2dddfdea4c2202c7e8979",
+        "manifestPath": "package.json",
+        "manifestSha256": "22a81eb4aa261bbdfee24a2979e0905357174cf0f350386970f53a4e59a7b7eb",
+        "protocolVersion": 3,
+        "areaCount": 7,
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-30T15:47:46.725Z"
       }
     },
     {
@@ -158,6 +314,65 @@
         "trackingUrl": "https://github.com/Fei-Craft/DS-Bot/pull/4332"
       },
       "lastVerified": null
+    },
+    {
+      "id": "iasiv5/dsh-skins",
+      "repo": "iasiv5/dsh-skins",
+      "repoUrl": "https://github.com/iasiv5/dsh-skins",
+      "packageName": "@iasiv5/dsh-skins",
+      "status": "verified",
+      "verificationLevel": "static-only",
+      "endToEndTested": false,
+      "protocolVersion": 2,
+      "declaredDirs": [
+        {
+          "path": "dsh-skins",
+          "root": "dshHome",
+          "role": "config",
+          "childCount": 0
+        },
+        {
+          "path": "dsh-skins-desktop",
+          "root": "dshHome",
+          "role": "config",
+          "childCount": 0
+        }
+      ],
+      "areaCount": 2,
+      "strictPassed": false,
+      "warningCount": 0,
+      "strictWarningCount": 2,
+      "errors": [],
+      "staleReason": null,
+      "source": "github-search",
+      "discoveredBy": [
+        "awesome-dsh-plugin",
+        "github-search"
+      ],
+      "upstreamCategory": null,
+      "summary": null,
+      "evidence": {
+        "repo": "iasiv5/dsh-skins",
+        "defaultBranch": "main",
+        "commitSha": "95d41f2c74d0321f6072e8cbeac7cc848e1f3634",
+        "manifestPath": "package.json",
+        "manifestUrl": "https://github.com/iasiv5/dsh-skins/blob/95d41f2c74d0321f6072e8cbeac7cc848e1f3634/package.json",
+        "manifestSha256": "3cd4134c415c741b082603c1f2f3fb0a39b7b6ea13d0c08608429b281a9ba622",
+        "manifestBytes": 4532,
+        "latestTag": "v1.5.39",
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-30T15:47:46.725Z",
+        "trackingUrl": null
+      },
+      "lastVerified": {
+        "commitSha": "95d41f2c74d0321f6072e8cbeac7cc848e1f3634",
+        "manifestPath": "package.json",
+        "manifestSha256": "3cd4134c415c741b082603c1f2f3fb0a39b7b6ea13d0c08608429b281a9ba622",
+        "protocolVersion": 2,
+        "areaCount": 2,
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-30T15:47:46.725Z"
+      }
     },
     {
       "id": "kamasylvia/dsh-warp-prism",
@@ -241,7 +456,8 @@
       "source": "seed",
       "discoveredBy": [
         "awesome-dsh-plugin",
-        "seed"
+        "seed",
+        "github-search"
       ],
       "upstreamCategory": "memory",
       "summary": {
@@ -297,7 +513,8 @@
       "source": "seed",
       "discoveredBy": [
         "awesome-dsh-plugin",
-        "seed"
+        "seed",
+        "github-search"
       ],
       "upstreamCategory": "fun",
       "summary": {
@@ -353,7 +570,8 @@
       "source": "seed",
       "discoveredBy": [
         "awesome-dsh-plugin",
-        "seed"
+        "seed",
+        "github-search"
       ],
       "upstreamCategory": "remote",
       "summary": {
@@ -427,7 +645,8 @@
       "source": "seed",
       "discoveredBy": [
         "awesome-dsh-plugin",
-        "seed"
+        "seed",
+        "github-search"
       ],
       "upstreamCategory": "memory",
       "summary": {
@@ -489,7 +708,8 @@
       "source": "seed",
       "discoveredBy": [
         "awesome-dsh-plugin",
-        "seed"
+        "seed",
+        "github-search"
       ],
       "upstreamCategory": "tools",
       "summary": {
@@ -506,7 +726,7 @@
         "manifestBytes": 9807,
         "latestTag": "v0.7.3",
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2026-12-30T15:37:26.095Z",
+        "verifiedAt": "2026-12-30T15:47:46.725Z",
         "trackingUrl": null
       },
       "lastVerified": {
@@ -516,7 +736,7 @@
         "protocolVersion": 2,
         "areaCount": 2,
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2026-12-30T15:37:26.095Z"
+        "verifiedAt": "2026-12-30T15:47:46.725Z"
       }
     }
   ]

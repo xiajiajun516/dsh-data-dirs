@@ -170,8 +170,9 @@ describe('Registry Schemas (sources.schema.json & plugins.schema.json)', () => {
     const pluginsDoc = JSON.parse(raw);
     assert.equal(Boolean(validatePlugins(pluginsDoc)), true, JSON.stringify(validatePlugins.errors));
     assert.equal(pluginsDoc.$schema, './plugins.schema.json');
-    assert.equal(pluginsDoc.plugins.length, 9);
-    assert.equal(new Set(pluginsDoc.plugins.map((p) => p.id)).size, 9);
+    const pluginIds = pluginsDoc.plugins.map((p) => p.id);
+    assert.ok(pluginsDoc.plugins.length >= 9, 'registry must contain at least the seed plugins');
+    assert.equal(new Set(pluginIds).size, pluginIds.length, 'plugin ids must be unique');
     assert.equal(pluginsDoc.plugins.every((p) => p.endToEndTested === false), true);
   });
 
@@ -853,6 +854,99 @@ describe('Sync Engine: upstream catalog, network error matrix & offline runSync'
     assert.equal(run2.pluginsDoc.plugins[0].status, 'verified');
     assert.equal(catRawCalls, 1, 'already-scanned catalog entries must not be fetched again');
     assert.equal(nodataRawCalls, 1);
+  });
+
+  it('keeps scanning the catalog backlog when catalog content is unchanged between runs', async () => {
+    const dir = makeTmpDir();
+    const sourcesPath = path.join(dir, 'sources.json');
+    const pluginsPath = path.join(dir, 'plugins.json');
+    const statePath = path.join(dir, 'state.json');
+    const pluginsSchemaPath = path.join(ROOT, 'registry/plugins.schema.json');
+    fs.writeFileSync(sourcesPath, JSON.stringify({
+      $schema: './sources.schema.json',
+      schemaVersion: 1,
+      feeds: [{ id: 'awesome-dsh-plugin', type: 'awesome-dsh-plugin-catalog', enabled: true, urls: ['https://catalog.example/plugins.json'] }],
+      ignoreRepos: [],
+      plugins: [],
+    }));
+    const catalog = {
+      plugins: [
+        { url: 'https://github.com/o/a', category: 'tools', added: '2026-12-29' },
+        { url: 'https://github.com/o/c', category: 'tools', added: '2026-12-28' },
+      ],
+    };
+    let cRawCalls = 0;
+    const mockFetch = async (u) => {
+      if (u === 'https://catalog.example/plugins.json') return makeResponse(catalog);
+      if (u.includes('raw.githubusercontent.com/o/a/HEAD/package.json')) return makeResponse({ name: 'a' });
+      if (u.includes('raw.githubusercontent.com/o/c/HEAD/package.json')) {
+        cRawCalls += 1;
+        return makeResponse({ name: 'c', dsh: { dataDirsVersion: 1, dataDirs: [{ path: '.c', exclude: ['*secret*'] }] } });
+      }
+      if (u.includes('/repos/o/c')) {
+        if (u.includes('/git/ref/')) return makeResponse({ object: { sha: SHA40_A } });
+        if (u.includes('/tags?')) return makeResponse([{ name: 'v1.0.0' }]);
+        if (u.includes('/contents/')) return makeResponse({ name: 'c', dsh: { dataDirsVersion: 1, dataDirs: [{ path: '.c', exclude: ['*secret*'] }] } });
+        return makeResponse({ full_name: 'o/c', default_branch: 'main' });
+      }
+      throw new Error(`unexpected fetch: ${u}`);
+    };
+
+    const run1 = await runSync({ sourcesPath, pluginsPath, pluginsSchemaPath, statePath, fetchImpl: mockFetch, now: () => NOW_ISO, catalogScanLimit: 1 });
+    assert.equal(run1.count, 0);
+    assert.equal(run1.catalogScan.checked, 1);
+    assert.equal(run1.catalogScan.remaining, 1);
+    const state1 = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+    assert.deepEqual(state1.catalogScan.scannedIds, ['o/a']);
+
+    const run2 = await runSync({ sourcesPath, pluginsPath, pluginsSchemaPath, statePath, fetchImpl: mockFetch, now: () => '2026-12-30T00:00:00Z', catalogScanLimit: 1 });
+    assert.equal(run2.catalogScan.checked, 1, 'unchanged catalog content must not skip the pending backlog scan');
+    assert.equal(run2.count, 1);
+    assert.equal(run2.pluginsDoc.plugins[0].id, 'o/c');
+    assert.equal(run2.pluginsDoc.plugins[0].status, 'verified');
+    assert.equal(cRawCalls, 1);
+  });
+
+  it('uses search hits with unchanged catalog content', async () => {
+    const dir = makeTmpDir();
+    const sourcesPath = path.join(dir, 'sources.json');
+    const pluginsPath = path.join(dir, 'plugins.json');
+    const statePath = path.join(dir, 'state.json');
+    const pluginsSchemaPath = path.join(ROOT, 'registry/plugins.schema.json');
+    fs.writeFileSync(sourcesPath, JSON.stringify({
+      $schema: './sources.schema.json',
+      schemaVersion: 1,
+      feeds: [{ id: 'awesome-dsh-plugin', type: 'awesome-dsh-plugin-catalog', enabled: true, urls: ['https://catalog.example/plugins.json'] }],
+      ignoreRepos: [],
+      plugins: [],
+    }));
+    const catalog = { plugins: [{ url: 'https://github.com/o/s', category: 'tools', added: '2026-12-29' }] };
+    const searchAuth = [];
+    const mockFetch = async (u, opts) => {
+      if (u === 'https://catalog.example/plugins.json') return makeResponse(catalog);
+      if (u.startsWith('https://api.github.com/search/code')) {
+        searchAuth.push(opts?.headers?.Authorization ?? '');
+        return makeResponse({ total_count: 1, items: [{ repository: { full_name: 'o/s' }, path: 'package.json' }] });
+      }
+      if (u.includes('/repos/o/s')) {
+        if (u.includes('/git/ref/')) return makeResponse({ object: { sha: SHA40_B } });
+        if (u.includes('/tags?')) return makeResponse([{ name: 'v2.0.0' }]);
+        if (u.includes('/contents/')) return makeResponse({ name: 's', dsh: { dataDirsVersion: 2, dataDirs: [{ path: 's', root: 'dshHome' }] } });
+        return makeResponse({ full_name: 'o/s', default_branch: 'main' });
+      }
+      throw new Error(`unexpected fetch: ${u}`);
+    };
+
+    const run1 = await runSync({ sourcesPath, pluginsPath, pluginsSchemaPath, statePath, fetchImpl: mockFetch, now: () => NOW_ISO, catalogScanLimit: 0 });
+    assert.equal(run1.count, 0);
+
+    const run2 = await runSync({ sourcesPath, pluginsPath, pluginsSchemaPath, statePath, fetchImpl: mockFetch, now: () => '2026-12-30T00:00:00Z', discoverSearch: true, searchToken: 'search-pat', token: 'gh-token', catalogScanLimit: 0 });
+    assert.equal(run2.count, 1);
+    assert.equal(run2.pluginsDoc.plugins[0].id, 'o/s');
+    assert.equal(run2.pluginsDoc.plugins[0].status, 'verified');
+    assert.equal(run2.pluginsDoc.plugins[0].source, 'github-search');
+    assert.ok(searchAuth.length >= 2);
+    assert.ok(searchAuth.every((value) => value === 'Bearer search-pat'));
   });
 
   it('uses the dedicated search token when provided and falls back to the GitHub token', async () => {
