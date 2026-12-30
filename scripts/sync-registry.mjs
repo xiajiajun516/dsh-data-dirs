@@ -730,6 +730,7 @@ export async function syncAwesomeCatalog({
   ephemeralFeedState = {},
   fetchImpl = fetch,
   sleepImpl = defaultSleep,
+  requireEntries = false,
 }) {
   let metaVersion = null;
   let metaSha = null;
@@ -759,7 +760,7 @@ export async function syncAwesomeCatalog({
     }
   }
 
-  if (metaSha && prevCatalogState.catalogSha === metaSha) {
+  if (!requireEntries && metaSha && prevCatalogState.catalogSha === metaSha) {
     return {
       status: 'unchanged-meta',
       catalogState: prevCatalogState,
@@ -778,8 +779,10 @@ export async function syncAwesomeCatalog({
   }
 
   const condHeaders = {};
-  if (ephemeralFeedState.etag) condHeaders['If-None-Match'] = ephemeralFeedState.etag;
-  if (ephemeralFeedState.lastModified) condHeaders['If-Modified-Since'] = ephemeralFeedState.lastModified;
+  if (!requireEntries) {
+    if (ephemeralFeedState.etag) condHeaders['If-None-Match'] = ephemeralFeedState.etag;
+    if (ephemeralFeedState.lastModified) condHeaders['If-Modified-Since'] = ephemeralFeedState.lastModified;
+  }
 
   let lastError = null;
   for (const url of candidateUrls) {
@@ -791,6 +794,10 @@ export async function syncAwesomeCatalog({
       sleepImpl,
     });
     if (res.ok && res.status === 304) {
+      if (requireEntries) {
+        lastError = 'catalog-not-modified-without-entries';
+        continue;
+      }
       return {
         status: 'not-modified',
         catalogState: {
@@ -816,7 +823,7 @@ export async function syncAwesomeCatalog({
         pluginsJsonSha256,
       };
 
-      if (prevCatalogState.pluginsJsonSha256 === pluginsJsonSha256) {
+      if (!requireEntries && prevCatalogState.pluginsJsonSha256 === pluginsJsonSha256) {
         return {
           status: 'unchanged-content',
           catalogState: nextCatalogState,
@@ -1218,6 +1225,7 @@ export async function runSync({
   const nextFeedState = { ...(state.feeds ?? {}) };
   const catalogEntriesById = new Map();
   const warnings = [];
+  const discoveryEnabled = discoverSearch || catalogScanLimit > 0;
 
   for (const feed of sources.feeds ?? []) {
     if (!feed.enabled) continue;
@@ -1230,6 +1238,7 @@ export async function runSync({
       },
       ephemeralFeedState: state.feeds?.[feed.id] ?? {},
       fetchImpl,
+      requireEntries: discoveryEnabled,
     });
     nextUpstreamCatalogs[feed.id] = syncRes.catalogState;
     nextFeedState[feed.id] = syncRes.ephemeralFeedState;
