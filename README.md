@@ -67,8 +67,11 @@ Listing means **static validation only**: it confirms that `package.json` follow
 
 | Plugin | Repository | Protocol | Areas | Status |
 |---|---|---|---:|---|
+| `@ash-qw/dsh-theme-prts` | [`ash-qw/dsh-theme-prts`](https://github.com/ash-qw/dsh-theme-prts) | `v2` | 3 | Static Verified |
 | `@dickpy/dsh-imagegen` | [`dickpy/dsh-imagegen`](https://github.com/dickpy/dsh-imagegen) | `v2` | 10 | Static Verified |
 | `dsh-plugin-wallpaper-engine` | [`elysia395/dsh-wallpaper-engine`](https://github.com/elysia395/dsh-wallpaper-engine) | `v1` | 11 | Static Verified |
+| `@mengbot/mem` | [`EternalNight996/memory-eternal`](https://github.com/EternalNight996/memory-eternal) | `v3` | 7 | Static Verified |
+| `@iasiv5/dsh-skins` | [`iasiv5/dsh-skins`](https://github.com/iasiv5/dsh-skins) | `v2` | 2 | Static Verified |
 | `dsh-warp-prism` | [`kamasylvia/dsh-warp-prism`](https://github.com/kamasylvia/dsh-warp-prism) | `v1` | 1 | Static Verified |
 | `dsh-mnemon` | [`omdsh-dev/dsh-mnemon`](https://github.com/omdsh-dev/dsh-mnemon) | `v1` | 5 | Static Verified |
 | `dsh-pet` | [`PC2005-cloud/dsh-pet`](https://github.com/PC2005-cloud/dsh-pet) | `v2` | 1 | Static Verified |
@@ -76,13 +79,13 @@ Listing means **static validation only**: it confirms that `package.json` follow
 | `@modusensus/dsh-mneme` | [`slow-stack/mneme`](https://github.com/slow-stack/mneme) | `v3` | 7 | Static Verified |
 | `dsh-computer-use-win` | [`Yu-tao-Li/dsh-computer-use-win`](https://github.com/Yu-tao-Li/dsh-computer-use-win) | `v2` | 2 | Static Verified |
 
-**8** statically verified plugin(s); see full list and evidence in [`ecosystem/compatible-plugins.md`](./ecosystem/compatible-plugins.md).
+**11** statically verified plugin(s); see full list and evidence in [`ecosystem/compatible-plugins.md`](./ecosystem/compatible-plugins.md).
 <!-- REGISTRY:END -->
 
 ### How the Registry Is Maintained
 
-- The `Registry Sync` workflow runs weekly (`17 3 * * 1` UTC) and on manual `workflow_dispatch`. It syncs the upstream catalog configured in [`registry/sources.json`](./registry/sources.json) plus seed entries, re-renders the bilingual compatibility lists, and runs the full test suite.
-- Discovery combines three candidate sources: configured seed entries; GitHub Code Search hits (including forks via `fork:only`) that also exist in the upstream catalog (weekly schedule, or `discover_search=true` on manual runs; uses the optional read-only `REGISTRY_SYNC_SEARCH_TOKEN` secret when set and falls back to `GITHUB_TOKEN`); and a bounded weekly sweep of upstream catalog entries — newest first, 5,000 entries per run by default (`CATALOG_SCAN_LIMIT`). Only repositories whose manifest actually declares `dsh.dataDirs` are added to the registry; entries without a declaration are skipped and not listed.
+- The `Registry Sync` workflow runs daily (`0 3 * * *` UTC — 04:00 Europe/Berlin in winter; GitHub Actions cron does not follow DST, so it lands at 05:00 in summer) and on manual `workflow_dispatch`. It syncs the upstream catalog configured in [`registry/sources.json`](./registry/sources.json) plus seed entries, re-renders the bilingual compatibility lists, and runs the full test suite.
+- Discovery combines three candidate sources: configured seed entries; GitHub Code Search hits (including forks via `fork:only`) that also exist in the upstream catalog (scheduled runs, or `discover_search=true` on manual runs; uses the optional read-only `REGISTRY_SYNC_SEARCH_TOKEN` secret when set and falls back to `GITHUB_TOKEN`); and a bounded daily sweep of upstream catalog entries — newest first, 5,000 entries per run by default (`CATALOG_SCAN_LIMIT`). Only repositories whose manifest actually declares `dsh.dataDirs` are added to the registry; entries without a declaration are skipped and not listed.
 - When data changed, it pushes the fixed `automation/registry-sync` branch and the GitHub App `dsh-data-dirs-registry-sync` creates or updates a single pull request. It never auto-merges, force-pushes `main`, or writes to `main` directly.
 - A maintainer merges the pull request **manually** after the required `validate` CI check passes. No separate independent approval is required (required approvals = 0); merging is always a human decision.
 - Do not hand-edit the generated files: [`registry/plugins.json`](./registry/plugins.json), [`ecosystem/compatible-plugins.md`](./ecosystem/compatible-plugins.md), [`ecosystem/compatible-plugins.zh-CN.md`](./ecosystem/compatible-plugins.zh-CN.md), and the `REGISTRY` blocks in [`README.md`](./README.md) / [`README.zh-CN.md`](./README.zh-CN.md).
