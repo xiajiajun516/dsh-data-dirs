@@ -17,7 +17,7 @@
 | `dsh-pet` | [`PC2005-cloud/dsh-pet`](https://github.com/PC2005-cloud/dsh-pet) | `dsh-pet/package.json` | `v2` | 1 | `v0.4.15` | [`a02a498c`](https://github.com/PC2005-cloud/dsh-pet/blob/a02a498ca4384c5f71c5aac7039b62c5222c1b8e/dsh-pet/package.json) | 2026-12-30 |
 | `dsh-mobile` | [`saya-ch/dsh-mobile`](https://github.com/saya-ch/dsh-mobile) | `package.json` | `v2` | 1 | `windows-v0.1.10` | [`a4b96acb`](https://github.com/saya-ch/dsh-mobile/blob/a4b96acbb21105888a111ac41dca631b02fd76fe/package.json) | 2026-12-30 |
 | `@modusensus/dsh-mneme` | [`slow-stack/mneme`](https://github.com/slow-stack/mneme) | `dsh-mneme/package.json` | `v3` | 7 | `v0.19.0` | [`a491fb1a`](https://github.com/slow-stack/mneme/blob/a491fb1ac76e376a773bac9f66c5d898bb5eb6d7/dsh-mneme/package.json) | 2026-12-29 |
-| `dsh-computer-use-win` | [`Yu-tao-Li/dsh-computer-use-win`](https://github.com/Yu-tao-Li/dsh-computer-use-win) | `package.json` | `v2` | 2 | `v0.7.3` | [`fbc37d3c`](https://github.com/Yu-tao-Li/dsh-computer-use-win/blob/fbc37d3c99721d1b454ec36c7670a7084fab6134/package.json) | 2026-12-30 |
+| `dsh-computer-use-win` | [`Yu-tao-Li/dsh-computer-use-win`](https://github.com/Yu-tao-Li/dsh-computer-use-win) | `package.json` | `v2` | 2 | `v0.7.3` | [`d4099078`](https://github.com/Yu-tao-Li/dsh-computer-use-win/blob/d4099078914138f8141912b7c0d0ead137717981/package.json) | 2026-12-30 |
 
 ## 2. 已发现 / 待接入（1）
 
