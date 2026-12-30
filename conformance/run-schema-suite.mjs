@@ -31,6 +31,7 @@ const BILINGUAL_DOC_PAIRS = [
   ['docs/security.md', 'docs/security.zh-CN.md'],
   ['docs/compatibility.md', 'docs/compatibility.zh-CN.md'],
   ['docs/faq.md', 'docs/faq.zh-CN.md'],
+  ['docs/registry-automation.md', 'docs/registry-automation.zh-CN.md'],
   ['ecosystem/compatible-plugins.md', 'ecosystem/compatible-plugins.zh-CN.md'],
 ];
 

@@ -1,8 +1,6 @@
 # dsh-data-dirs
 
-[![npm version](https://img.shields.io/npm/v/dsh-data-dirs?label=npm)](https://www.npmjs.com/package/dsh-data-dirs)
-[![CI](https://github.com/xiajiajun516/dsh-data-dirs/actions/workflows/ci.yml/badge.svg)](https://github.com/xiajiajun516/dsh-data-dirs/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
+[![npm version](https://img.shields.io/npm/v/dsh-data-dirs?label=npm)](https://www.npmjs.com/package/dsh-data-dirs) [![CI](https://github.com/xiajiajun516/dsh-data-dirs/actions/workflows/ci.yml/badge.svg)](https://github.com/xiajiajun516/dsh-data-dirs/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 
 **面向 DeepSeek Harness（DSH）生态插件数据目录声明的独立开放协议。**
 
@@ -12,7 +10,8 @@
 
 ## 解决什么问题
 
-DSH 插件通常将配置、媒体库与缓存存放在插件安装目录之外（例如 `~/.<plugin>/`、`$DSH_HOME/<plugin>/` 或用户自定义目录）。缺少统一声明时，备份、迁移与同步工具只能靠硬编码或猜测路径，极易遗漏数据。
+DSH 插件通常将配置、媒体库与缓存存放在插件安装目录之外（例如 `~/.<plugin>/`、`$DSH_HOME/<plugin>/` 或用户自定义目录）。
+缺少统一声明时，备份、迁移与同步工具只能靠硬编码或猜测路径，极易遗漏数据。
 
 `dsh-data-dirs` 提供工具无关的元数据规范、Draft 2020-12 JSON Schema、零运行时依赖离线校验 CLI 以及语言无关一致性测试套件。
 
@@ -25,7 +24,10 @@ flowchart LR
   T --> D["安全发现数据目录"]
 ```
 
-> 声明目录**绝不**授予文件写入权限、不会触发静默自动备份，也不会授予网络上传权限。消费者必须在运行时独立执行 [安全模型](./docs/security.zh-CN.md) 中的全部防线。
+一句话：插件在 `package.json` 中声明 `dsh.dataDirs`，由离线校验器或 CI 按 Schema 与静态规则检查，兼容的备份、迁移与同步工具随后即可安全发现这些数据目录。
+
+> 声明目录**绝不**授予文件写入权限、不会触发静默自动备份，也不会授予网络上传权限。
+> 消费者必须在运行时独立执行 [安全模型](./docs/security.zh-CN.md) 中的全部防线。
 
 ## 快速接入
 
@@ -54,13 +56,12 @@ flowchart LR
 npx dsh-data-dirs validate
 ```
 
-协议 `v2`（`root: "dshHome"`）、`v3`（`resolve.fromSetting`、`consistency: "sqlite-wal"`）、CI `--strict` 参数及编程 API 用法，请参阅 [插件开发者教程](./docs/plugin-guide.zh-CN.md) 与 [`examples/`](./examples/README.md)。
+协议 `v2`（`root: "dshHome"`）、`v3`（`resolve.fromSetting`、`consistency: "sqlite-wal"`）、CI `--strict` 参数及编程 API 用法，请参阅 [插件开发者教程](./docs/plugin-guide.zh-CN.md) 与 [`examples/`](./examples/README.md)（英文）。
 
-## 兼容插件生态
+## 兼容插件目录
 
-下面的名单由 `Registry Sync` 工作流从 [`registry/plugins.json`](./registry/plugins.json) 渲染生成。要让你的插件进入名单，请填写 [插件提交](https://github.com/xiajiajun516/dsh-data-dirs/issues/new?template=plugin-submission.yml) 表单；请勿手动修改生成文件。
-
-列出仅代表**静态校验**：只确认 `package.json` 符合协议语法与静态规则，**不代表**已完成端到端备份、恢复或运行时安全测试。
+下面的名单由 `Registry Sync` 工作流从 [`registry/plugins.json`](./registry/plugins.json) 渲染生成。
+要让你的插件进入名单，请填写 [插件提交](https://github.com/xiajiajun516/dsh-data-dirs/issues/new?template=plugin-submission.yml) 表单；请勿手动修改生成文件。
 
 <!-- REGISTRY:START -->
 > 静态校验仅确认 `package.json` 语法与静态协议规则合规，**不代表**已完成端到端备份、恢复或运行时安全测试。
@@ -85,10 +86,9 @@ npx dsh-data-dirs validate
 
 ### 插件名单如何维护
 
-- `Registry Sync` 工作流每天（UTC `0 3 * * *`，冬令时柏林时间 04:00；GitHub Actions cron 不随夏令时调整，夏令时为 05:00）及手动 `workflow_dispatch` 触发：同步 [`registry/sources.json`](./registry/sources.json) 配置的上游目录与种子条目，重新渲染双语兼容名单并运行完整测试套件。
-- 候选来源有三类：配置的种子条目；同时存在于上游目录的 GitHub Code Search 命中（含通过 `fork:only` 搜到的 fork；定时运行，或手动触发时 `discover_search=true`；配置了只读 `REGISTRY_SYNC_SEARCH_TOKEN` secret 时优先使用，否则回退 `GITHUB_TOKEN`）；以及每天对上游目录条目的限量增量扫描——新的优先，默认每轮 5,000 条（`CATALOG_SCAN_LIMIT` 可调）。只有 manifest 确实声明了 `dsh.dataDirs` 的仓库才会进入名单；未声明的条目跳过、不写入名单。
-- 有数据变化时，工作流推送固定分支 `automation/registry-sync`，由 GitHub App `dsh-data-dirs-registry-sync` 创建或更新唯一的 Pull Request。它从不自动合并、不强推 `main`，也不直接写入 `main`。
-- 必需的 `validate` CI 检查通过后，由维护者**人工合并** Pull Request。不强制独立审批（required approvals = 0）；合并始终是人的决定。
+- `Registry Sync` 工作流每天（UTC `0 3 * * *`）及手动 `workflow_dispatch` 触发，从配置的种子条目、GitHub Code Search 与限量上游目录扫描中发现候选插件，随后重新渲染兼容名单并运行完整测试套件。
+- 有数据变化时，它推送固定分支 `automation/registry-sync`，由 GitHub App `dsh-data-dirs-registry-sync` 创建或更新唯一的 Pull Request；必需的 `validate` CI 检查通过后由维护者**人工合并**——没有自动合并，也不强制独立审批（required approvals = 0）。
+- 运行时间、搜索令牌、扫描上限与合并规则的完整说明见[插件注册表自动化](./docs/registry-automation.zh-CN.md)。
 - 请勿手改生成文件：[`registry/plugins.json`](./registry/plugins.json)、[`ecosystem/compatible-plugins.md`](./ecosystem/compatible-plugins.md)、[`ecosystem/compatible-plugins.zh-CN.md`](./ecosystem/compatible-plugins.zh-CN.md)，以及 [`README.md`](./README.md) / [`README.zh-CN.md`](./README.zh-CN.md) 中的 `REGISTRY` 区块。
 
 ## 文档导航
@@ -97,22 +97,26 @@ npx dsh-data-dirs validate
 |---|---|
 | [规范译本（`SPECIFICATION.zh-CN.md`）](./SPECIFICATION.zh-CN.md) | 与英文权威规范 [SPECIFICATION.md](./SPECIFICATION.md) 同步的协议正文与诊断码 |
 | [插件开发者教程](./docs/plugin-guide.zh-CN.md) | 从声明编写、本地校验到登记插件的完整步骤 |
-| [工具开发者集成指南](./docs/implementing.zh-CN.md) | 在备份、迁移与同步工具中独立实现 `dsh.dataDirs` |
+| [在你的工具中实现 `dsh.dataDirs`](./docs/implementing.zh-CN.md) | 在备份、迁移与同步工具中独立实现协议 |
 | [安全模型](./docs/security.zh-CN.md) | 威胁模型、禁区规则、链接拒绝与 TOCTOU 边界 |
+| [安全政策（`SECURITY.md`）](./SECURITY.md)（英文） | 漏洞报告与协同披露流程 |
 | [兼容性与版本政策](./docs/compatibility.zh-CN.md) | 三轨解耦版本、未知字段策略与 Strict 模式契约 |
+| [协议演进与溯源（`docs/history.md`）](./docs/history.md)（英文） | 版本里程碑、来源提交与发布记录 |
 | [常见问题（FAQ）](./docs/faq.zh-CN.md) | 插件作者与工具实现者的高频疑问 |
-| [贡献指南](./CONTRIBUTING.md) 与 [治理](./GOVERNANCE.md) | 社区入口、Registry 自动化流程与维护流程 |
-| [示例](./examples/README.md) 与 [一致性测试套件](./conformance/README.md) | 经校验的 `v1`/`v2`/`v3` 样例与语言无关测试向量 |
+| [插件注册表自动化](./docs/registry-automation.zh-CN.md) | 插件注册表的候选来源、运行计划、合并规则与生成文件 |
+| [贡献指南](./CONTRIBUTING.md)（英文）与 [治理](./GOVERNANCE.md)（英文） | 社区入口、Registry 自动化流程与维护流程 |
+| [示例](./examples/README.md)（英文）与 [一致性测试套件](./conformance/README.md)（英文） | 经校验的 `v1`/`v2`/`v3` 样例与语言无关测试向量 |
 
 ## 相关项目
 
-[`dsh-config-manager`](https://github.com/xiajiajun516/dsh-config-manager) 是参考消费者实现 #1（支持协议版本 `1`、`2` 与 `3`）。`dsh-data-dirs` 独立治理：任何消费者实现与本仓库发生分歧时，均按 [`GOVERNANCE.md`](./GOVERNANCE.md) 以 [`SPECIFICATION.md`](./SPECIFICATION.md) 与 [`conformance/`](./conformance/README.md) 为准。
+[`dsh-config-manager`](https://github.com/xiajiajun516/dsh-config-manager) 是参考消费者实现 #1（支持协议版本 `1`、`2` 与 `3`）。
+`dsh-data-dirs` 独立治理：任何消费者实现与本仓库发生分歧时，均按 [`GOVERNANCE.md`](./GOVERNANCE.md)（英文）以 [`SPECIFICATION.md`](./SPECIFICATION.md)（英文权威版）与 [`conformance/`](./conformance/README.md)（英文）为准。
 
 ## 参与贡献与许可证
 
 - **接入并登记插件**：通过 `npx dsh-data-dirs validate` 校验后，填写 [插件提交](https://github.com/xiajiajun516/dsh-data-dirs/issues/new?template=plugin-submission.yml) 表单；`Registry Sync` 会创建或更新由机器人维护的 Pull Request，`validate` 通过后由维护者人工合并。请勿手动修改生成的名单文件。
-- **补充测试向量、勘误或文档**：先在本地运行 `npm ci && npm test`，再按 [`CONTRIBUTING.md`](./CONTRIBUTING.md) 与 [PR 模板](./.github/PULL_REQUEST_TEMPLATE.md) 提交 PR。
-- **提议协议变更**：按 [`GOVERNANCE.md`](./GOVERNANCE.md) 提交标题为 `[RFC] <标题>` 的 GitHub Issue。
+- **补充测试向量、勘误或文档**：先在本地运行 `npm ci && npm test`，再按 [`CONTRIBUTING.md`](./CONTRIBUTING.md)（英文）与 [PR 模板](./.github/PULL_REQUEST_TEMPLATE.md) 提交 PR。
+- **提议协议变更**：按 [`GOVERNANCE.md`](./GOVERNANCE.md)（英文）提交标题为 `[RFC] <标题>` 的 GitHub Issue。
 - **合并规则**：所有改动都通过 Pull Request 进入，必须通过必需的 `validate` 检查并由维护者人工合并；没有自动合并，也不强制独立审批（required approvals = 0）。
 
 [MIT](./LICENSE) © 2026 xiajiajun516

@@ -2,21 +2,34 @@
 
 > **语言 / Language**：[English（规范性权威）](./SPECIFICATION.md) | **中文（官方同步翻译）**
 >
-> **权威性说明**：本文档是 [`SPECIFICATION.md`](./SPECIFICATION.md)（英文）的官方同步中文翻译。若中英文措辞存在任何歧义或差异，以英文 [`SPECIFICATION.md`](./SPECIFICATION.md)、[`schema/`](./schema/) 与 [`conformance/`](./conformance/) 为准。标注为 **参考实现附注（Informative — DSH Config Manager）** 的段落描述参考实现 [`dsh-config-manager`](https://github.com/xiajiajun516/dsh-config-manager) 的行为，并非对其他工具的强制要求。
+> **权威性说明**：本文档是 [`SPECIFICATION.md`](./SPECIFICATION.md)（英文）的官方同步中文翻译。
+> 若中英文措辞存在任何歧义或差异，以英文 [`SPECIFICATION.md`](./SPECIFICATION.md)、[`schema/`](./schema/) 与 [`conformance/`](./conformance/) 为准。
+> 标注为 **参考实现附注（Informative — `dsh-config-manager`）** 的段落描述参考实现 [`dsh-config-manager`](https://github.com/xiajiajun516/dsh-config-manager) 的行为，并非对其他工具的强制要求。
 >
-> **协议版本：当前支持 `dsh.dataDirsVersion = 1`、`2` 与 `3`**。协议版本独立于消费者软件版本与本仓库 SemVer 标签进行治理（见 [`docs/compatibility.md`](./docs/compatibility.md)）：未写 `dsh.dataDirsVersion` 时默认按 `1` 解释，v1 行为保持不变；`2` 在 v1 基础上新增 `root` 字段（`osHome` / `dshHome`）；`3` 在 v2 基础上新增 `resolve.fromSetting`（宿主代理读取插件配置键）与 `consistency`（`"default"` / `"sqlite-wal"`）。任何未知版本都会被合规消费者与离线校验器明确拒绝（错误码 `unsupported-protocol-version`）。
->
-> **状态区分**：本文档严格区分 **Stable（稳定规范 / 参考实现已支持）**、**Limited（已有实现但存在明确限制）**、**Future（当前版本暂缓，未实现）**，详见第 7 节「协议特性分层与参考实现能力矩阵」与第 8 节「暂缓能力与未来扩展」。
->
-> **主目录外路径说明**：在 v1、v2 与 v3 中，`package.json` 的 `path` 字段均**严格只接受相对路径**。当 `allowOutsideHome: true` 搭配固定 `id` 且 `env`/`resolve` 解析到主目录之外的合法非禁区目录时，支持该能力的消费者应为每个声明区域构造栅栏收敛在该目录内的受限文件通道，支持导出、恢复与安全校验；系统目录/盘根/主目录上级/符号链接根一律拒绝，跨机恢复若目标机解析路径不同则整块拒绝（0 字节写入）。不支持主目录外通道的消费者必须安全跳过并报码，绝不退回主目录。
+> **协议版本：当前支持 `dsh.dataDirsVersion = 1`、`2` 与 `3`**。
+> 协议版本独立于消费者软件版本与本仓库 SemVer 标签进行治理（见 [`docs/compatibility.zh-CN.md`](./docs/compatibility.zh-CN.md)）。
+> 未写 `dsh.dataDirsVersion` 时默认按 `1` 解释；未知版本会被拒绝并报 `unsupported-protocol-version`。
+> 各版本新增内容见 §2.0。
 >
 > 这篇文档写给**写 `package.json` 的插件作者**与**工具实现者**：告诉你每个字段怎么填、填错会看到什么、几个字段一起写时谁说了算。
 
+## 目录
+
+- [1. 三分钟上手](#1-三分钟上手)
+- [2. 字段参考](#2-字段参考)
+- [3. 组合速查表](#3-组合速查表)
+- [4. 失败模式](#4-失败模式)
+- [5. 精确规范](#5-精确规范)
+- [6. 术语表](#6-术语表)
+- [7. 协议特性分层与参考实现能力矩阵](#7-协议特性分层与参考实现能力矩阵)
+- [8. 暂缓能力与未来扩展](#8-暂缓能力与未来扩展)
+
 ## 1. 三分钟上手
 
-声明写在插件 `package.json` 的 `dsh.dataDirs` 里，是一个数组，每个元素描述**一个目录或一个文件区域**；同级还支持可选的协议版本字段 `dsh.dataDirsVersion`（当前支持整数 `1`、`2` 与 `3`，省略时默认按 `1` 解释）。路径默认相对用户主目录（Windows 的 `C:/Users/你`，macOS 的 `/Users/你`），用 `/` 分隔；v2 可在区域上写 `"root": "dshHome"` 改为相对 DSH 家目录（`$DSH_HOME`，默认通常是 `~/.dsh`）解析。
+声明写在插件 `package.json` 的 `dsh.dataDirs` 里，是一个数组，每个元素描述**一个目录或一个文件区域**；同级还支持可选的协议版本字段 `dsh.dataDirsVersion`（当前支持整数 `1`、`2` 与 `3`，省略时默认按 `1` 解释）。
+路径默认相对用户主目录（Windows 的 `C:/Users/你`，macOS 的 `/Users/你`），用 `/` 分隔；v2 可在区域上写 `"root": "dshHome"` 改为相对 DSH 主目录（`$DSH_HOME`，默认通常是 `~/.dsh`）解析。
 
-下面三个例子都可以整段粘进 `package.json`（JSON 不能写注释，说明都放在代码块外面）。
+下面三个例子中，把 `dsh` 对象粘到 `package.json` 顶层即可（JSON 不能写注释，说明都放在代码块外面）。
 
 ### 例 A：最简单的单目录
 
@@ -34,7 +47,9 @@
 }
 ```
 
-**这样写会发生什么**：DSH 在**用户手动导出**或**定时备份手动勾选对应分区/区域**时只收 `~/AppData/Local/MyPlugin/themes` 这一个目录（含子目录）里的文件，放进"插件资源"一类；界面和备份报告里显示成"主题"。自动/定时备份的默认模式不包含插件数据分区（不自动带上任何插件目录），用户可在定时备份的分区树中按需勾选整分区或指定某个插件数据区域。恢复时写回同一位置；目录不存在且未标 `required: true` 时静默跳过，不报错。
+**这样写会发生什么**：DSH 在**用户手动导出**或**定时备份手动勾选对应分区/区域**时只收 `~/AppData/Local/MyPlugin/themes` 这一个目录（含子目录）里的文件，放进“插件资源”一类；界面和备份报告里显示成“主题”。
+自动/定时备份的默认模式不包含插件数据分区（不自动带上任何插件目录），用户可在定时备份的分区树中按需勾选整分区或指定某个插件数据区域。
+恢复时写回同一位置；目录不存在且未标 `required: true` 时静默跳过，不报错。
 
 ### 例 B：目录会被环境变量搬走，且有敏感文件要排除
 
@@ -54,7 +69,9 @@
 }
 ```
 
-**这样写会发生什么**：先看环境变量 `MYPLUGIN_HOME` 有没有设、是不是非空——设了就去它指向的目录收文件，没设就用上面的 `path`。`workshop-credentials.json`（不含通配符的普通名称）按区域根下的相对路径精确匹配，不会进包（若要匹配任意层级的同名文件，应写 `**/workshop-credentials.json`）；`*.log`（不含 `/` 且包含通配符）按文件名在任意层级都不进包；区域根下的 `diag` 整个目录不进包（不会误伤 `nested/diag`）；`**/tmp/**` 匹配任意层级的 `tmp` 目录及其子树。设了变量但目录不存在时，这次收集跳过（不会去翻默认目录凑数）。
+**这样写会发生什么**：先看环境变量 `MYPLUGIN_HOME` 有没有设、是不是非空——设了就去它指向的目录收文件，没设就用上面的 `path`。
+`workshop-credentials.json`（不含通配符的普通名称）按区域根下的相对路径精确匹配，不会进包（若要匹配任意层级的同名文件，应写 `**/workshop-credentials.json`）；`*.log`（不含 `/` 且包含通配符）按文件名在任意层级都不进包；区域根下的 `diag` 整个目录不进包（不会误伤 `nested/diag`）；`**/tmp/**` 匹配任意层级的 `tmp` 目录及其子树。
+设了变量但目录不存在时，这次收集跳过（不会去翻默认目录凑数）。
 
 ### 例 C：一个大目录，里面几个子目录要单独算（嵌套 `children`）
 
@@ -94,21 +111,31 @@
 }
 ```
 
-**这样写会发生什么**：整个 wallpaper-engine 目录按"配置"收；`projects`、`media` 两个子目录按"资源"单独收，界面上它们也能各自被勾选；`cache` 声明成缓存，它自身**不进配置/资源备份**。**父子所有权扣除是 v1 固定协议语义（不可关闭）**：父目录自动跳过所有 `children`（包括 `projects`、`media`、`cache` 以及 `backup: "skip"` 子区域）覆盖的子树，扫描期直接剪枝，无需父区域手写 `exclude`，避免同一份文件跨分区重复备份（见 5.3/5.4）。**位置随父，策略独立**：父级 `role`、`backup`、`include`、`exclude`、`required` 只作用于父级扣除子区域后的自有文件，一律不向下继承——因此父级可以直接写 `include: ["config.json"]` 只保留根目录配置、默认排除大量未知缓存，同时 `children` 各自独立生效。`media` 用 `resolve` 读了插件自己的 `config.json`；如果 `mediaPath` 把媒体库搬到了父目录之外（例如另一个盘），在满足 `allowOutsideHome` 与安全检查时它会脱离父目录作为独立区域生效，且因写了手写 `id` 位置变化也不丢用户勾选。
+**这样写会发生什么**：整个 wallpaper-engine 目录按“配置”收；`projects`、`media` 两个子目录按“资源”单独收，界面上它们也能各自被勾选；`cache` 声明成缓存，它自身**不进配置/资源备份**。
+**父子所有权扣除是 v1 固定协议语义（不可关闭）**：父目录自动跳过所有 `children`（包括 `projects`、`media`、`cache` 以及 `backup: "skip"` 子区域）覆盖的子树，扫描期直接剪枝，无需父区域手写 `exclude`，避免同一份文件跨分区重复备份（见 §5.3/§5.4）。
+**位置随父，策略独立**：父级 `role`、`backup`、`include`、`exclude`、`required` 只作用于父级扣除子区域后的自有文件，一律不向下继承——因此父级可以直接写 `include: ["config.json"]` 只保留根目录配置、默认排除大量未知缓存，同时 `children` 各自独立生效。
+`media` 用 `resolve` 读了插件自己的 `config.json`；如果 `mediaPath` 把媒体库搬到了父目录之外（例如另一个盘），在满足 `allowOutsideHome` 与安全检查时它会脱离父目录作为独立区域生效，且因写了手写 `id` 位置变化也不丢用户勾选。
 
 **先记住三句话**：路径默认相对主目录，写死绝对路径要额外开关（`allowOutsideHome`）；`role` 决定进哪一类（配置 / 资源 / 缓存）；父目录里的子目录想单独对待就放进 `children`（位置随父，策略独立）。
 
-> **版本演进原则**：后续协议版本原则上保持已有字段语义稳定；若出于安全性、正确性或架构演进需要破坏性变更，必须通过新的 `dsh.dataDirsVersion` 明确声明并定义迁移规则与兼容行为。本规范不对尚未设计或实现的未来版本作具体兼容承诺。
+> **主目录外路径说明**：在 v1、v2 与 v3 中，`package.json` 的 `path` 字段均**严格只接受相对路径**。
+> 当 `allowOutsideHome: true` 搭配固定 `id` 且 `env`/`resolve` 解析到主目录之外的合法非禁区目录时，支持该能力的消费者应为每个声明区域构造栅栏收敛在该目录内的受限文件通道，支持导出、恢复与安全校验；系统目录/盘根/主目录上级/符号链接根一律拒绝，跨机恢复若目标机解析路径不同则整块拒绝（0 字节写入）。
+> 不支持主目录外通道的消费者必须安全跳过并报码，绝不退回主目录。
+>
+> **版本演进原则**：后续协议版本原则上保持已有字段语义稳定；若出于安全性、正确性或架构演进需要破坏性变更，必须通过新的 `dsh.dataDirsVersion` 明确声明并定义迁移规则与兼容行为。
+> 本规范不对尚未设计或实现的未来版本作具体兼容承诺。
 
-## 2. 字段逐个
+## 2. 字段参考
 
-每个字段四段：**是什么**、**什么时候要写**、**最小例子**、**和别的字段一起用**（含"两个字段打架时谁说了算"）。
+每个字段四段：**是什么**、**什么时候要写**、**最小例子**、**和别的字段一起用**（含“两个字段打架时谁说了算”）。
 
 ### 2.0 `dsh.dataDirsVersion`（顶层可选）
 
-**是什么**：写在 `dsh` 对象下、与 `dataDirs` 同级的协议版本号整数，用来区分 `dsh.dataDirs` 协议版本与 DSH 软件版本。当前有效值是 `1`、`2` 与 `3`：`1` 是原始协议；`2` 新增区域字段 `root`（见 2.13）；`3` 新增 `resolve.fromSetting` 与 `consistency`（见 2.14–2.15），v1/v2 声明行为不变。
+**是什么**：写在 `dsh` 对象下、与 `dataDirs` 同级的协议版本号整数，用来区分 `dsh.dataDirs` 协议版本与 DSH 软件版本。
+当前有效值是 `1`、`2` 与 `3`：`1` 是原始协议；`2` 新增区域字段 `root`（见 §2.13）；`3` 新增 `resolve.fromSetting` 与 `consistency`（见 §2.14–§2.15），v1/v2 声明行为不变。
 
-**什么时候要写**：推荐在新编写的声明中显式写上版本号；既有 v1/v2 声明无需修改即可继续使用。要使用 `root` 字段时须写 `2`（或 `3`），要使用 `resolve.fromSetting` 或 `consistency` 时必须写 `"dataDirsVersion": 3`。
+**什么时候要写**：推荐在新编写的声明中显式写上版本号；既有 v1/v2 声明无需修改即可继续使用。
+要使用 `root` 字段时须写 `2`（或 `3`），要使用 `resolve.fromSetting` 或 `consistency` 时必须写 `"dataDirsVersion": 3`。
 
 **最小例子**：
 
@@ -116,13 +143,19 @@
 { "dsh": { "dataDirsVersion": 1, "dataDirs": [{ "path": ".config/my-plugin", "role": "config" }] } }
 ```
 
-**和别的字段一起用**：它是整份声明最先判定的门禁（见 5.1）。如果写成 `1`/`2`/`3` 之外的值（例如 `4`、`"1"`、`0`），运行时与离线校验器都会整份拒绝并报 `unsupported-protocol-version`，绝不会按旧版本猜测解析。注意它写在 `dsh` 下，**不要**写进单个区域对象里（写进区域对象会被当成未知字段）。
+**和别的字段一起用**：它是整份声明最先判定的门禁（见 §5.1）。
+如果写成 `1`/`2`/`3` 之外的值（例如 `4`、`"1"`、`0`），运行时与离线校验器都会整份拒绝并报 `unsupported-protocol-version`，绝不会按旧版本猜测解析。
+注意它写在 `dsh` 下，**不要**写进单个区域对象里（写进区域对象会被当成未知字段）。
 
 ### 2.1 `path`（必填）
 
-**是什么**：这个目录相对所在根的位置，用 `/` 分隔，例如 `AppData/Roaming/MyPlugin`。顶层默认相对用户主目录（`root: "osHome"`）；v2 写 `"root": "dshHome"` 时相对 DSH 家目录（`$DSH_HOME`，见 2.13）。如果这条声明位于父区域的 `children` 中且继承父的根，`path` 改为相对父区域写（见 2.5）。
+**是什么**：这个目录相对所在根的位置，用 `/` 分隔，例如 `AppData/Roaming/MyPlugin`。
+顶层默认相对用户主目录（`root: "osHome"`）；v2 写 `"root": "dshHome"` 时相对 DSH 主目录（`$DSH_HOME`，见 §2.13）。
+如果这条声明位于父区域的 `children` 中且继承父的根，`path` 改为相对父区域写（见 §2.5）。
 
-**什么时候要写**：永远要写。不写这条声明无效（整条被丢弃，不会猜一个位置）。不要写绝对路径、不要用 `~`、不要出现 `.` 或 `..`、不要以 `/` 结尾——这些都会被判为非法路径而丢弃整条。
+**什么时候要写**：永远要写。
+不写这条声明无效（整条被丢弃，不会猜一个位置）。
+不要写绝对路径、不要用 `~`、不要出现 `.` 或 `..`、不要以 `/` 结尾——这些都会被判为非法路径而丢弃整条。
 
 **最小例子**：
 
@@ -130,13 +163,17 @@
 { "dsh": { "dataDirs": [{ "path": ".config/my-plugin", "role": "config" }] } }
 ```
 
-**和别的字段一起用**：`env` 命中且非空时，`path` 只是"没设环境变量时的退路"；`resolve` 成功时 `path` 也只是退路；两者都不成立才用 `path` 本身。冲突时的顺序是 **`env` > `resolve` > `path`**。组合反例：同时写 `env`、`resolve` 和一个绝对路径——`path` 非法会让整条声明被丢弃，**`env` 和 `resolve` 都救不回来**（合法性先判，解析后判）。想用绝对路径，改走 `allowOutsideHome`（见 2.12）。
+**和别的字段一起用**：`env` 命中且非空时，`path` 只是“没设环境变量时的退路”；`resolve` 成功时 `path` 也只是退路；两者都不成立才用 `path` 本身。
+冲突时的顺序是 **`env` > `resolve` > `path`**。
+组合反例：同时写 `env`、`resolve` 和一个绝对路径——`path` 非法会让整条声明被丢弃，**`env` 和 `resolve` 都救不回来**（合法性先判，解析后判）。
+想用绝对路径，改走 `allowOutsideHome`（见 §2.12）。
 
 ### 2.2 `role`
 
 **是什么**：这个目录属于哪一类数据——`"config"`（配置，默认）、`"assets"`（媒体、资源、二进制）、`"cache"`（可重建的缓存）。
 
-**什么时候要写**：目录里主要是图片、音频、模型等大文件时写 `assets`，它们会进"插件资源"；纯缓存写 `cache`，它不进配置备份、也不会出现在父目录的备份里。不写就是 `config`。
+**什么时候要写**：目录里主要是图片、音频、模型等大文件时写 `assets`，它们会进“插件资源”；纯缓存写 `cache`，它不进配置备份、也不会出现在父目录的备份里。
+不写就是 `config`。
 
 **最小例子**：
 
@@ -144,16 +181,20 @@
 { "dsh": { "dataDirs": [{ "path": "AppData/Local/MyPlugin/cache", "role": "cache" }] } }
 ```
 
-**和别的字段一起用**：`role` 与 `backup` 联手决定"进不进包、进哪一类"——`role: "cache"` 默认不进包，即使父目录被收；`role: "assets"` 进包但不进配置类。组合反例：写 `role: "cache"` 又想让它进包，同时写 `backup: "take"`——它会被当作资源收进包（不是配置），不会被悄悄忽略。**谁说了算：`role` 定类别，`backup` 只能开关"进不进包"，改不了类别。**
+**和别的字段一起用**：`role` 与 `backup` 联手决定“进不进包、进哪一类”——`role: "cache"` 默认不进包，即使父目录被收；`role: "assets"` 进包但不进配置类。
+组合反例：写 `role: "cache"` 又想让它进包，同时写 `backup: "take"`——它会被当作资源收进包（不是配置），不会被悄悄忽略。
+**谁说了算：`role` 定类别，`backup` 只能开关“进不进包”，改不了类别。**
 
 ### 2.3 `label`
 
-**是什么**：给人看的名字，界面上显示成"主题""媒体库"这种。支持两种写法：
+**是什么**：给人看的名字，界面上显示成“主题”“媒体库”这种。
+支持两种写法：
 
 - **单字符串**：1–40 字符的非空字符串（不含控制字符），所有语言下原样展示；
 - **多语言对象**：按 DSH 语言键（推荐 `"zh"` / `"en"`，也兼容标准 BCP-47 如 `"zh-CN"` / `"en-US"` / `"ja"`）映射的对象，1–20 个键，每个值为 1–40 字符的非空无控制字符字符串。
 
-**什么时候要写**：想让用户看懂这一项是什么就写；不写就用目录名。面向中英文双语用户时推荐写 `{ "zh": "...", "en": "..." }`。
+**什么时候要写**：想让用户看懂这一项是什么就写；不写就用目录名。
+面向中英文双语用户时推荐写 `{ "zh": "...", "en": "..." }`。
 
 **最小例子**：
 
@@ -170,13 +211,18 @@
 }
 ```
 
-**和别的字段一起用**：多语言对象按当前界面语言实时解析，回退顺序为 **精确匹配 → 主语言前缀（如 `zh-CN` ↔ `zh`）→ `en` → `zh` → 首个键值**。`label` 只影响显示，不参与身份判定、不进包、不影响去重——所以两个区域 `label` 重名完全没事。组合反例：只改 `label` 想"换一个目录"——不会，目录由 `path`/`env`/`resolve` 决定，改名字不搬数据。**谁说了算：身份看 `id` 与路径，`label` 只负责显示。**
+**和别的字段一起用**：多语言对象按当前界面语言实时解析，回退顺序为 **精确匹配 → 主语言前缀（如 `zh-CN` ↔ `zh`）→ `en` → `zh` → 首个键值**。
+`label` 只影响显示，不参与身份判定、不进包、不影响去重——所以两个区域 `label` 重名完全没事。
+组合反例：只改 `label` 想“换一个目录”——不会，目录由 `path`/`env`/`resolve` 决定，改名字不搬数据。
+**谁说了算：身份看 `id` 与路径，`label` 只负责显示。**
 
 ### 2.4 `id`
 
 **是什么**：这个区域的稳定名字，用来给用户勾选状态一个固定归属。
 
-**什么时候要写**：目录可能被环境变量或配置文件搬走时建议写；`allowOutsideHome: true` 时必须写。其余区域（含带 `children` 的父区域）不写也行——DSH 按路径生成身份。规则：小写字母、数字、`.`、`_`、`-`，首字符不能是符号，最长 40 字符；**同一个 `dataDirs` 声明树里不能重名**（与是否绝对路径、是否嵌套无关）。
+**什么时候要写**：目录可能被环境变量或配置文件搬走时建议写；`allowOutsideHome: true` 时必须写。
+其余区域（含带 `children` 的父区域）不写也行——DSH 按路径生成身份。
+规则：小写字母、数字、`.`、`_`、`-`，首字符不能是符号，最长 40 字符；**同一个 `dataDirs` 声明树里不能重名**（与是否绝对路径、是否嵌套无关）。
 
 **最小例子**：
 
@@ -184,15 +230,24 @@
 { "dsh": { "dataDirs": [{ "path": ".config/my-plugin", "id": "main" }] } }
 ```
 
-**和别的字段一起用**：`resolve` 让路径随配置变化时，`id` 保证用户的勾选不会因为路径变了而丢失。两个插件都写 `id: "main"` 也不冲突——区域身份天然带包名命名空间（`<分区>:id:<包名>/<id>`）。`children` 里的子区域可以省 `id`：若父区域有 `id`，子区域身份自动派生为 `<父id>/<相对段>`，否则按展开后的完整相对路径生成（见 2.5）。组合反例：写 `allowOutsideHome: true` 却没有手写或派生 `id`——整条被丢弃并提示"需要 id"。**谁说了算：`allowOutsideHome: true` 的区域缺 `id` 时该条声明无效；其余区域不写 `id` 就按父身份或路径生成身份。**
+**和别的字段一起用**：`resolve` 让路径随配置变化时，`id` 保证用户的勾选不会因为路径变了而丢失。
+两个插件都写 `id: "main"` 也不冲突——区域身份天然带包名命名空间（`<分区>:id:<包名>/<id>`）。
+`children` 里的子区域可以省 `id`：若父区域有 `id`，子区域身份自动派生为 `<父id>/<相对段>`，否则按展开后的完整相对路径生成（见 §2.5）。
+组合反例：写 `allowOutsideHome: true` 却没有手写或派生 `id`——整条被丢弃并提示“需要 id”。
+**谁说了算：`allowOutsideHome: true` 的区域缺 `id` 时该条声明无效；其余区域不写 `id` 就按父身份或路径生成身份。**
 
 ### 2.5 `children`
 
-**是什么**：嵌套在当前区域下的子区域数组，每个元素都是完整的区域对象，用来把父目录内的子目录划出来按独立策略对待。最大嵌套深度为 **5 层**（顶层为第 1 层）。
+**是什么**：嵌套在当前区域下的子区域数组，每个元素都是完整的区域对象，用来把父目录内的子目录划出来按独立策略对待。
+最大嵌套深度为 **5 层**（顶层为第 1 层）。
 
-**什么时候要写**：父目录整体要备份、但其中某些子目录要按不同类别对待（例如父是配置、子是媒体或缓存），或者父目录只用 `include` 白名单 / `backup: "skip"` 容器来避免列举大量缓存目录、而需要备份的子目录放进 `children` 独立声明。父区域**不需要**为了挂 `children` 而强迫写 `id`，也可以是 `backup: "skip"` 或 `role: "cache"`（仅充当路径与 `env` 容器）。子区域的 `path` 相对父目录写（`"fontsets"`、`"media/assets"` 都行）。
+**什么时候要写**：父目录整体要备份、但其中某些子目录要按不同类别对待（例如父是配置、子是媒体或缓存），或者父目录只用 `include` 白名单 / `backup: "skip"` 容器来避免列举大量缓存目录、而需要备份的子目录放进 `children` 独立声明。
+父区域**不需要**为了挂 `children` 而强迫写 `id`，也可以是 `backup: "skip"` 或 `role: "cache"`（仅充当路径与 `env` 容器）。
+子区域的 `path` 相对父目录写（`"fontsets"`、`"media/assets"` 都行）。
 
-**一致性提示（非规范性）**：只有当每个区域都能被独立选择、导出和恢复时，才把子目录拆进 `children`。消费端可能允许用户分别勾选父区域与子区域，因此不要把必须同进同出的“配置 + 资源”集合（例如状态文件及其引用的资源文件，后者在不被引用时可能被垃圾回收清理）拆成父子区域：部分恢复后可能留下悬空引用或丢失数据。这类集合应声明为单个区域（只写一个 `role`，通常是 `config`）。
+**一致性提示（非规范性）**：只有当每个区域都能被独立选择、导出和恢复时，才把子目录拆进 `children`。
+消费端可能允许用户分别勾选父区域与子区域，因此不要把必须同进同出的“配置 + 资源”集合（例如状态文件及其引用的资源文件，后者在不被引用时可能被垃圾回收清理）拆成父子区域：部分恢复后可能留下悬空引用或丢失数据。
+这类集合应声明为单个区域（只写一个 `role`，通常是 `config`）。
 
 **最小例子**：
 
@@ -225,7 +280,8 @@
 
 **是什么**：环境变量名数组，用来覆盖目录位置。
 
-**什么时候要写**：目录可能被安装器或用户搬到别处（多盘机器、便携安装常见）。不写就只能收 `path` 写死的位置。
+**什么时候要写**：目录可能被安装器或用户搬到别处（多盘机器、便携安装常见）。
+不写就只能收 `path` 写死的位置。
 
 **最小例子**：
 
@@ -249,11 +305,15 @@
 - 规范化：反斜杠 `\` 统一折为 `/` 并去掉尾斜杠；含 `..`、`.`、空段（`//`）、NUL、UNC（`\\server\share` / `//server/share`）、Windows 盘符相对路径（`D:folder`）、裸 `~`、盘根或文件系统根均判规范化失败，产出错误诊断 `position.env-invalid`（含变量名）并**安全跳过该区域**。
 - 等价比较：按目标平台大小写语义执行（Windows 大小写不敏感、POSIX 严格区分大小写），规范化后与默认路径等价则视为未覆盖；跨卷/挂载点或非标准大小写卷的物理等价不在 v1 承诺范围内。
 
-与 `allowOutsideHome` 一起用：变量指到主目录之外，必须同时写 `allowOutsideHome: true`，否则该区域本轮**收集 0 个文件**并产出带变量名的 `position.not-allowed` / `position.forbidden` 诊断（不会继续尝试后续变量，也不会回落 `path`）。**谁说了算：`env` 先于一切；第一个非空变量定胜负，失败或越权即跳过整个区域，全未设/全空白或等价默认路径则继续 `resolve`。**
+与 `allowOutsideHome` 一起用：变量指到主目录之外，必须同时写 `allowOutsideHome: true`，否则该区域本轮**收集 0 个文件**并产出带变量名的 `position.not-allowed` / `position.forbidden` 诊断（不会继续尝试后续变量，也不会回落 `path`）。
+**谁说了算：`env` 先于一切；第一个非空变量定胜负，失败或越权即跳过整个区域，全未设/全空白或等价默认路径则继续 `resolve`。**
 
 ### 2.7 `resolve`
 
-**是什么**：让 DSH 去读插件自己的一个配置文件，用里面某个键的值决定目录位置。写法是 `{ "from": "配置文件相对路径", "key": "键名" }`。`from` 相对用户主目录，仅允许可选 `~/` 首段展开（不允许裸 `~` 或 `~user` 等模糊写法）。注意 `path` 里不允许任何 `~/` 写法。
+**是什么**：让 DSH 去读插件自己的一个配置文件，用里面某个键的值决定目录位置。
+写法是 `{ "from": "配置文件相对路径", "key": "键名" }`。
+`from` 相对用户主目录，仅允许可选 `~/` 首段展开（不允许裸 `~` 或 `~user` 等模糊写法）。
+注意 `path` 里不允许任何 `~/` 写法。
 
 **什么时候要写**：插件把数据位置存在自己的配置里（例如用户把媒体库放在另一个盘）。
 
@@ -273,7 +333,10 @@
 }
 ```
 
-**和别的字段一起用**：顺序是 `env` > `resolve` > `path`；`resolve` 只读**一个**普通配置文件、只取**一层**键（`key: "a.b"` 不支持）。失败严格分两类（详见 5.6）：**普通读取失败**（`missing`、`unreadable`、`too-large`、`not-regular`、`bad-json`、`key-absent`、`empty`、`invalid-value`）回退 `path` 并产出告警；**安全边界失败**（符号链接文件、符号链接祖先目录、Windows junction/重解析点、路径越界、绝对路径、非法路径段、无法验证的安全对象）产出 `resolve.unsafe-path` 错误诊断、**拒绝读取且跳过该区域（绝不静默回退 `path`）**。与 `id` 一起用：写了固定 `id` 后位置随配置变也不会丢用户勾选；与 `children` 一起用：若子区域经 `resolve` 解析到父目录之外（且满足 `allowOutsideHome` 与安全校验），它脱离父目录作为独立位置生效；未授权或落在系统禁止路径时会给出告警并**收集 0 个文件（绝不回落到 `path`）**。**谁说了算：`env` 压 `resolve`；普通失败回退 `path`，安全边界失败与未授权越界一律停收不回退。**
+**和别的字段一起用**：顺序是 `env` > `resolve` > `path`；`resolve` 只读**一个**普通配置文件、只取**一层**键（`key: "a.b"` 不支持）。
+失败严格分两类（详见 §5.6）：**普通读取失败**（`missing`、`unreadable`、`too-large`、`not-regular`、`bad-json`、`key-absent`、`empty`、`invalid-value`）回退 `path` 并产出告警；**安全边界失败**（符号链接文件、符号链接祖先目录、Windows junction/重解析点、路径越界、绝对路径、非法路径段、无法验证的安全对象）产出 `resolve.unsafe-path` 错误诊断、**拒绝读取且跳过该区域（绝不静默回退 `path`）**。
+与 `id` 一起用：写了固定 `id` 后位置随配置变也不会丢用户勾选；与 `children` 一起用：若子区域经 `resolve` 解析到父目录之外（且满足 `allowOutsideHome` 与安全校验），它脱离父目录作为独立位置生效；未授权或落在系统禁止路径时会给出告警并**收集 0 个文件（绝不回落到 `path`）**。
+**谁说了算：`env` 压 `resolve`；普通失败回退 `path`，安全边界失败与未授权越界一律停收不回退。**
 
 ### 2.8 `exclude`
 
@@ -287,11 +350,15 @@
 { "dsh": { "dataDirs": [{ "path": "AppData/Roaming/my-plugin", "exclude": ["workshop-credentials.json", "*.log", "diag", "**/tmp/**"] }] } }
 ```
 
-**和别的字段一起用**：`include` 与 `exclude` 共用同一套匹配规则（见 5.5）：不含通配符的普通名称按区域根下相对路径精确匹配（不会匹配 `nested/diag`）；不含 `/` 且含通配符（如 `*.log`）按文件名在任意层级匹配；含 `/` 的模式按区域根相对路径匹配；`*` 不跨 `/`，`**` 跨任意层且作为完整段命中目录自身及子树。`exclude` 命中就是**硬排除**，`include` 绝不能恢复被排除的内容；父区域的 `exclude` 不向下继承给 `children`，但若父级静态字面 `exclude` 直接覆盖了某个 `child.path`，离线校验器与解析器会直接报 `child-excluded-by-parent` 冲突。
+**和别的字段一起用**：`include` 与 `exclude` 共用同一套匹配规则（见 §5.5）：不含通配符的普通名称按区域根下相对路径精确匹配（不会匹配 `nested/diag`）；不含 `/` 且含通配符（如 `*.log`）按文件名在任意层级匹配；含 `/` 的模式按区域根相对路径匹配；`*` 不跨 `/`，`**` 跨任意层且作为完整段命中目录自身及子树。
+`exclude` 命中就是**硬排除**，`include` 绝不能恢复被排除的内容；父区域的 `exclude` 不向下继承给 `children`，但若父级静态字面 `exclude` 直接覆盖了某个 `child.path`，离线校验器与解析器会直接报 `child-excluded-by-parent` 冲突。
 
-**每一项都会被当作路径校验**：结尾带 `/`、以 `/` 开头、含 `~` 段、`.`、`..`、空段，都判非法，该项会被丢弃、不生效，**并作为告警出现在收集报告里**（最多展开 20 条，指明是哪个声明、哪个字段、哪一项；超出 20 条时附带 `+N` 溢出计数，并在 `report.diagnostics` 中产出结构化机器码）。所以写 `diag`，不要写 `diag/`；整个目录靠名字命中，不需要斜杠。`include` 的每一项同理，`env` 里的非法项也一样会进报告（见 2.6）。
+**每一项都会被当作路径校验**：结尾带 `/`、以 `/` 开头、含 `~` 段、`.`、`..`、空段，都判非法，该项会被丢弃、不生效，**并作为告警出现在收集报告里**（最多展开 20 条，指明是哪个声明、哪个字段、哪一项；超出 20 条时附带 `+N` 溢出计数，并在 `report.diagnostics` 中产出结构化机器码）。
+所以写 `diag`，不要写 `diag/`；整个目录靠名字命中，不需要斜杠。
+`include` 的每一项同理，`env` 里的非法项也一样会进报告（见 §2.6）。
 
-组合反例：`exclude: ["diag/**"]` 整个 `diag` 都不进包（`**` 跨任意层，作为整段时还命中目录自身）；写成 `["diag/*"]` 只排掉下一层，更深的文件照收。**谁说了算：本区域内 `exclude` 永远优先于 `include`；跨父子边界策略各自独立，静态字面冲突直接报错。**
+组合反例：`exclude: ["diag/**"]` 整个 `diag` 都不进包（`**` 跨任意层，作为整段时还命中目录自身）；写成 `["diag/*"]` 只排掉下一层，更深的文件照收。
+**谁说了算：本区域内 `exclude` 永远优先于 `include`；跨父子边界策略各自独立，静态字面冲突直接报错。**
 
 ### 2.9 `include`
 
@@ -305,11 +372,14 @@
 { "dsh": { "dataDirs": [{ "path": "AppData/Roaming/my-plugin", "include": ["themes/**", "settings.json"] }] } }
 ```
 
-**和别的字段一起用**：语法与 `exclude` 相同；与 `exclude` 同时写时先按 `include` 选、再按 `exclude` 剔，`exclude` 命中一律不收；与 `children` 一起用时父级白名单只过滤父级自有文件（未声明的缓存/临时子目录默认排除），`children` 划出的子区域不受父级 `include` 限制、各自按自身策略生效。组合反例：只有 `include: ["themes/**"]` 却指望 `settings.json` 也进包——不会，白名单之外的自有文件一律不收。**谁说了算：本区域内 `exclude` 永远赢；子区域独立于父级 `include`。**
+**和别的字段一起用**：语法与 `exclude` 相同；与 `exclude` 同时写时先按 `include` 选、再按 `exclude` 剔，`exclude` 命中一律不收；与 `children` 一起用时父级白名单只过滤父级自有文件（未声明的缓存/临时子目录默认排除），`children` 划出的子区域不受父级 `include` 限制、各自按自身策略生效。
+组合反例：只有 `include: ["themes/**"]` 却指望 `settings.json` 也进包——不会，白名单之外的自有文件一律不收。
+**谁说了算：本区域内 `exclude` 永远赢；子区域独立于父级 `include`。**
 
 ### 2.10 `required`
 
-**是什么**：布尔值，标记"这个目录必须存在"。默认 `false`。
+**是什么**：布尔值，标记“这个目录必须存在”。
+默认 `false`。
 
 **什么时候要写**：目录缺失意味着用户环境异常、你希望用户看见提示而不是静默少收。
 
@@ -319,11 +389,14 @@
 { "dsh": { "dataDirs": [{ "path": ".config/my-plugin", "required": true }] } }
 ```
 
-**和别的字段一起用**：与 `env`/`resolve` 一起用时，解析出的目录不存在同样会报出来，而不是悄悄回落去收别的目录；与 `allowOutsideHome` 一起用时，没拿到授权也会报出来（仍然不会写盘）。组合反例：`required: true` 但目录本来就可选——每次收集都多一条错误提示。**谁说了算：`required` 只影响"缺失要不要叫"，不改变收集范围。**
+**和别的字段一起用**：与 `env`/`resolve` 一起用时，解析出的目录不存在同样会报出来，而不是悄悄回落去收别的目录；与 `allowOutsideHome` 一起用时，没拿到授权也会报出来（仍然不会写盘）。
+组合反例：`required: true` 但目录本来就可选——每次收集都多一条错误提示。
+**谁说了算：`required` 只影响“缺失要不要叫”，不改变收集范围。**
 
 ### 2.11 `backup`
 
-**是什么**：这个区域进不进备份包。取值 `"take"`（进包）或 `"skip"`（不进包）。
+**是什么**：这个区域进不进备份包。
+取值 `"take"`（进包）或 `"skip"`（不进包）。
 
 **统一默认值（所有组件唯一口径）**：
 
@@ -339,13 +412,17 @@ effectiveBackup = explicitBackup ?? (role === "cache" ? "skip" : "take");
 { "dsh": { "dataDirs": [{ "path": "AppData/Roaming/my-plugin/logs", "backup": "skip" }] } }
 ```
 
-**和别的字段一起用**：`backup` 只管"进不进包"，类别由 `role` 决定；`role: "cache"` 缺省 `skip`，显式写 `backup: "take"` 会按资源收进 `pluginAssets`（不再被 cache 洞剔除）；与 `children` 一起用时，父 `skip`（或 `role: "cache"`）可以充当纯路径/`env` 容器，不影响 `children` 里的子区域——子区域自己 `take` 就照收，反之子 `skip` 也会从父区域自动扣除。组合反例：`backup: "skip"` 加上 `role: "assets"`——仍然不进包，`role` 不会把 `skip` 顶掉。**谁说了算：显式 `backup` 优先于默认值；`skip` 永不进包；父子 `backup` 各自独立。**
+**和别的字段一起用**：`backup` 只管“进不进包”，类别由 `role` 决定；`role: "cache"` 缺省 `skip`，显式写 `backup: "take"` 会按资源收进 `pluginAssets`（不再被 cache 洞剔除）；与 `children` 一起用时，父 `skip`（或 `role: "cache"`）可以充当纯路径/`env` 容器，不影响 `children` 里的子区域——子区域自己 `take` 就照收，反之子 `skip` 也会从父区域自动扣除。
+组合反例：`backup: "skip"` 加上 `role: "assets"`——仍然不进包，`role` 不会把 `skip` 顶掉。
+**谁说了算：显式 `backup` 优先于默认值；`skip` 永不进包；父子 `backup` 各自独立。**
 
 ### 2.12 `allowOutsideHome`
 
-**是什么**：布尔开关，允许这个区域被解析到主目录之外（外置盘、NAS 映射盘）。默认 `false`。
+**是什么**：布尔开关，允许这个区域被解析到主目录之外（外置盘、NAS 映射盘）。
+默认 `false`。
 
-**什么时候要写**：`env` 或 `resolve` 可能把目录指到主目录外面。只写 `path` 的声明不需要它，也写不了绝对路径。
+**什么时候要写**：`env` 或 `resolve` 可能把目录指到主目录外面。
+只写 `path` 的声明不需要它，也写不了绝对路径。
 
 **最小例子**：
 
@@ -364,18 +441,23 @@ effectiveBackup = explicitBackup ?? (role === "cache" ? "skip" : "take");
 }
 ```
 
-**和别的字段一起用**：只有 `env`/`resolve` 真的把路径解析到主目录外时才生效；必须写 `id`；解析结果若落在下面任何一类位置，或落在主目录的上级，会被拒绝并提示"不允许的路径"：
+**和别的字段一起用**：只有 `env`/`resolve` 真的把路径解析到主目录外时才生效；必须写 `id`；解析结果若落在下面任何一类位置，或落在主目录的上级，会被拒绝并提示“不允许的路径”：
 
 - Windows：盘符根（`C:/`、`D:/`…）、`X:/Windows`、`X:/Program Files`、`X:/Program Files (x86)`、`X:/ProgramData`、`X:/Users`、`X:/Users/<其他用户>`、`$Recycle.Bin`、`System Volume Information`。
 - macOS / Linux：`/`、`/etc`、`/usr`、`/var`、`/bin`、`/sbin`、`/lib`（含 `lib32`/`lib64` 这类同名前缀）、`/boot`、`/dev`、`/proc`、`/sys`、`/root`、`/home`、`/home/<其他用户>`。
 
-**边界与当前版本状态**：未写 `allowOutsideHome: true` 或路径指向系统根目录/主目录上级时，该区域本轮**收集 0 个文件**、给出告警与结构化修复提示（提示补写 `allowOutsideHome: true`），**绝不会偷偷回落去收默认 `path`**。写了 `allowOutsideHome: true` 且带固定 `id`、并解析到非禁区目录时，宿主会为该目录构造**栅栏严格收敛在该目录内**的受限文件通道，支持导出、恢复、导入前快照与回滚；区域根若为符号链接/Windows junction 则以 `scan.unsafe-path` 拒绝，跨机恢复若目标机解析出的外部路径与包内不一致则整块拒绝（0 字节写入）；旧宿主未提供该通道时仍安全跳过并提示。组合反例：写了 `allowOutsideHome: true` 但只有 `path`、没有 `env`/`resolve`——`path` 本身不能出主目录，开关不会起作用。**谁说了算：默认关闭；未授权与系统禁区一律 0 文件且不回落，已授权目录经受限通道端到端收发。**
+**边界与当前版本状态**：未写 `allowOutsideHome: true` 或路径指向系统根目录/主目录上级时，该区域本轮**收集 0 个文件**、给出告警与结构化修复提示（提示补写 `allowOutsideHome: true`），**绝不会偷偷回落去收默认 `path`**。
+写了 `allowOutsideHome: true` 且带固定 `id`、并解析到非禁区目录时，宿主会为该目录构造**栅栏严格收敛在该目录内**的受限文件通道，支持导出、恢复、导入前快照与回滚；区域根若为符号链接/Windows junction 则以 `scan.unsafe-path` 拒绝，跨机恢复若目标机解析出的外部路径与包内不一致则整块拒绝（0 字节写入）；旧宿主未提供该通道时仍安全跳过并提示。
+组合反例：写了 `allowOutsideHome: true` 但只有 `path`、没有 `env`/`resolve`——`path` 本身不能出主目录，开关不会起作用。
+**谁说了算：默认关闭；未授权与系统禁区一律 0 文件且不回落，已授权目录经受限通道端到端收发。**
 
 ### 2.13 `root`（协议 v2 新增，可选）
 
-**是什么**：区域路径的基准根，取值 `"osHome"`（系统主目录，默认）或 `"dshHome"`（DSH 家目录 `$DSH_HOME`，默认通常是 `~/.dsh`）。在 `dsh.dataDirsVersion >= 2` 下合法。
+**是什么**：区域路径的基准根，取值 `"osHome"`（用户主目录，默认）或 `"dshHome"`（DSH 主目录 `$DSH_HOME`，默认通常是 `~/.dsh`）。
+在 `dsh.dataDirsVersion >= 2` 下合法。
 
-**什么时候要写**：插件数据在 `$DSH_HOME/<插件名>/` 下（例如 `$DSH_HOME/dsh-pet`）、而不是 OS 主目录顶层时写 `"root": "dshHome"`。顶层省略时默认 `osHome`；`children` 里省略时继承父区域的 `root`。
+**什么时候要写**：插件数据在 `$DSH_HOME/<插件名>/` 下（例如 `$DSH_HOME/dsh-pet`）、而不是用户主目录顶层时写 `"root": "dshHome"`。
+顶层省略时默认 `osHome`；`children` 里省略时继承父区域的 `root`。
 
 **最小例子**：
 
@@ -389,14 +471,15 @@ effectiveBackup = explicitBackup ?? (role === "cache" ? "skip" : "take");
 
 - `path` 相对所选根解析；`path` 仍禁止以 `@$` 开头（`reserved-prefix`）。
 - 子区域显式写与父不同的 `root` 即视为脱离父目录：`path` 按自己的根解析、不拼父路径、不挂父子扣除关系，照常走非父子重叠检测。
-- **`env`/`resolve`（仅 v2 及以上）**：先求出解析后的物理位置再归类 —— 落在 `$DSH_HOME` 内 ⇒ `dshHome`；否则落在 OS 主目录内 ⇒ `osHome`；两者之外 ⇒ `absolute`（按 2.12 需要 `allowOutsideHome: true` 与 `id`）。相对形态的值按声明 `root` 的基准解析；`$DSH_HOME` 嵌在 OS 主目录内时更具体的 `$DSH_HOME` 优先；两根重合时取 `dshHome`。v1 声明保持旧口径（即使物理位置落在 `$DSH_HOME` 内仍记 `osHome`）。
-- `dshHome` 根（以及默认 `$DSH_HOME=~/.dsh` 时经 OS 主目录路径映射到 `$DSH_HOME` 的声明）不得认领宿主控制面与噪声路径，完整清单见 5.13。
+- **`env`/`resolve`（仅 v2 及以上）**：先求出解析后的物理位置再归类 —— 落在 `$DSH_HOME` 内 ⇒ `dshHome`；否则落在用户主目录内 ⇒ `osHome`；两者之外 ⇒ `absolute`（按 §2.12 需要 `allowOutsideHome: true` 与 `id`）。相对形态的值按声明 `root` 的基准解析；`$DSH_HOME` 嵌在用户主目录内时更具体的 `$DSH_HOME` 优先；两根重合时取 `dshHome`。v1 声明保持旧口径（即使物理位置落在 `$DSH_HOME` 内仍记 `osHome`）。
+- `dshHome` 根（以及默认 `$DSH_HOME=~/.dsh` 时经用户主目录路径映射到 `$DSH_HOME` 的声明）不得认领宿主控制面与噪声路径，完整清单见 §5.13。
 - `root` 需要 v2 及以上：v1 声明里出现 `root` 时，运行时按未知字段告警并忽略（区域仍按 `osHome` 解析），离线校验器（如 `npx dsh-data-dirs validate`）报 `root-requires-v2`；v2/v3 里取值不是 `osHome` / `dshHome` 时整条丢弃并报 `invalid-root`。
-- **身份与包内表示**：沿用内置 `dshHome` 区域的 `@$` 编码 —— 单元键为 `@$dsh-pet`、包内 ref 为 `@$/dsh-pet/...`、`manifest.areas[].root` 为 `dshHome`；换机恢复按目标机当前 `$DSH_HOME` 重算，不记录源机绝对路径（需要用户由 `id` 或声明路径保持勾选身份，规则同 2.4）。
+- **身份与包内表示**：沿用内置 `dshHome` 区域的 `@$` 编码 —— 单元键为 `@$dsh-pet`、包内 ref 为 `@$/dsh-pet/...`、`manifest.areas[].root` 为 `dshHome`；换机恢复按目标机当前 `$DSH_HOME` 重算，不记录源机绝对路径（需要用户由 `id` 或声明路径保持勾选身份，规则同 §2.4）。
 
 ### 2.14 `resolve.fromSetting`（协议 v3 新增，可选）
 
-**是什么**：`resolve` 的互斥二选一形态 `{ "fromSetting": "<setting-key>" }`，由宿主从**当前插件包名在宿主 `settings.yaml` 中的命名空间**读取自定义路径，而不向插件暴露 `settings.yaml` 原文。仅在 `dsh.dataDirsVersion: 3` 下合法，且不能与 `from` / `key` 混用。
+**是什么**：`resolve` 的互斥二选一形态 `{ "fromSetting": "<setting-key>" }`，由宿主从**当前插件包名在宿主 `settings.yaml` 中的命名空间**读取自定义路径，而不向插件暴露 `settings.yaml` 原文。
+仅在 `dsh.dataDirsVersion: 3` 下合法，且不能与 `from` / `key` 混用。
 
 **什么时候要写**：插件把用户自定义目录（如 `localStoragePath`、`memoryDir`、`vaultDir`）存在 DSH 宿主插件设置里，而不是单独的 JSON 文件中。
 
@@ -420,11 +503,15 @@ effectiveBackup = explicitBackup ?? (role === "cache" ? "skip" : "take");
 }
 ```
 
-**和别的字段一起用**：优先级仍为 `env` > `resolve` > `path`。`fromSetting` 仅允许 1..64 字符的简单键或受限点路径（`^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$`，禁止 `__proto__`、`constructor`、`prototype`）。返回的相对路径按区域声明的 `root` 解析，物理落点沿用 `§2.13` 的 `dshHome` / `osHome` / `absolute` 归根规则（主目录外需 `allowOutsideHome: true` 与 `id`）。在 v1/v2 中使用会报 `from-setting-requires-v3`。
+**和别的字段一起用**：优先级仍为 `env` > `resolve` > `path`。
+`fromSetting` 仅允许 1..64 字符的简单键或受限点路径（`^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$`，禁止 `__proto__`、`constructor`、`prototype`）。
+返回的相对路径按区域声明的 `root` 解析，物理落点沿用 §2.13 的 `dshHome` / `osHome` / `absolute` 归根规则（主目录外需 `allowOutsideHome: true` 与 `id`）。
+在 v1/v2 中使用会报 `from-setting-requires-v3`。
 
 ### 2.15 `consistency`（协议 v3 新增，可选）
 
-**是什么**：导出期快照一致性策略，取值 `"default"`（普通文件拷贝）或 `"sqlite-wal"`（对 `.sqlite` / `.db` 使用在线一致快照，并跳过裸 `-wal` / `-shm` 碎片文件）。仅在 `dsh.dataDirsVersion: 3` 下合法。
+**是什么**：导出期快照一致性策略，取值 `"default"`（普通文件拷贝）或 `"sqlite-wal"`（对 `.sqlite` / `.db` 使用在线一致快照，并跳过裸 `-wal` / `-shm` 伴生文件）。
+仅在 `dsh.dataDirsVersion: 3` 下合法。
 
 **什么时候要写**：区域内包含处于 WAL 模式的 SQLite 数据库，备份/导出期间可能存在并发事务写入。
 
@@ -447,29 +534,31 @@ effectiveBackup = explicitBackup ?? (role === "cache" ? "skip" : "take");
 ```
 
 **和别的字段一起用**：
-- **导出侧**：支持 `sqlite-wal` 的消费者对 `.sqlite` / `.sqlite3` / `.db` 使用在线一致快照（如 SQLite Online Backup API）并跳过裸 `-wal` / `-shm` 碎片文件。
+
+- **导出侧**：支持 `sqlite-wal` 的消费者对 `.sqlite` / `.sqlite3` / `.db` 使用在线一致快照（如 SQLite Online Backup API）并跳过裸 `-wal` / `-shm` 伴生文件。
 - **恢复侧**：恢复 `sqlite-wal` 区域的 `.sqlite` / `.sqlite3` / `.db` 时，消费者**必须**同步清理目标路径同前缀残留的 `-wal` / `-shm` 文件，避免 SQLite 下次打开时将旧 WAL 帧重放到新恢复的数据库上。
 - **校验侧**：在 v1/v2 中使用 `consistency` 会报 `consistency-requires-v3`；在有效 `backup` 为 `"skip"` 的区域上声明 `consistency: "sqlite-wal"` 会产出 `declaration.unused-field` 警告。在 CLI `--strict` 模式下，声明了 `role: "config"` 且未写 `include` 白名单、也未排除常见凭据模式的区域会输出 `declaration.missing-sensitive-exclude` 告警。
 
 ## 3. 组合速查表
 
-看场景找行；"—"表示不用写。
+按场景查找需要用到的声明字段。
 
-| 场景 | `path` | `role` | `children` | `env` | `resolve` | `exclude` / `include` | `backup` | 实际发生什么 |
-|---|---|---|---|---|---|---|---|---|
-| 只想备份配置 | 配置目录 | `config` | — | — | — | — | 默认 | 整个目录（含子目录）进配置备份 |
-| 只排除敏感文件 | 配置目录 | `config` | — | — | — | `exclude: ["*-credentials.json","*.log"]` | 默认 | 这两类文件在任何层级都不进包，其余照收 |
-| 大量缓存，只收少量配置 + 资源 | 父目录 | `config` | `[{ path: "uploads", role: "assets" }]` | — | — | `include: ["config.json"]` | 默认 | 父只收 `config.json`（其余缓存默认排除），`uploads` 独立按资源收 |
-| 父目录里划出资源 | 父目录 | `config` | `[{ path: "media", role: "assets" }]` | — | — | — | 默认 | 子目录的文件不进父包，单独作资源配置，可单独勾选 |
-| 根目录仅作容器 | 根目录 | — | `[{ path: "presets", role: "config" }]` | `["MYPLUGIN_HOME"]` | — | — | `skip` | 根目录自身不进包，子目录随 `MYPLUGIN_HOME` 一起搬家并备份 |
-| 外部大目录跟着环境变量走 | 默认位置 | `assets` | — | `["MYPLUGIN_DATA"]` | — | — | 默认 | 变量设了就收变量指向处；没设收默认位置 |
-| 现实路径在主目录外 | 默认位置 | 任意 | — | 或 `resolve` | 或 `{...}` | — | 默认 | 需加 `allowOutsideHome: true` 且写 `id`；未加时收集 0 文件并提示（不回落 `path`）；已加且不在禁区时经受限绝对路径通道正常导出/恢复/回滚（跨机路径不同则拒写） |
-| 缓存不占备份 | 缓存目录 | `cache` | — | — | — | — | — | 不进包，也不会出现在父目录的备份里 |
-| 插件数据在 `$DSH_HOME` 下（协议 v2） | 插件自己的目录名 | `config` | — | — | — | — | 默认 | 加 `root: "dshHome"` 与 `dataDirsVersion: 2`；表示 `$DSH_HOME/<path>`，包内 ref 为 `@$/...`，恢复按目标机 `$DSH_HOME` 落位；路径不得命中 5.13 禁认领清单 |
+| 场景 | 声明要点 | 实际发生什么 |
+|---|---|---|
+| 只想备份配置 | `path`：配置目录；`role: "config"`；`backup`：默认 | 整个目录（含子目录）进配置备份 |
+| 只排除敏感文件 | `path`：配置目录；`role: "config"`；`exclude: ["*-credentials.json","*.log"]`；`backup`：默认 | 任意层级匹配到的文件都不进包，其余照收 |
+| 大量缓存，只收少量配置 + 资源 | `path`：父目录；`role: "config"`；`children: [{ path: "uploads", role: "assets" }]`；`include: ["config.json"]`；`backup`：默认 | 父区域只收 `config.json`（其余缓存默认排除），`uploads` 独立按资源配置 |
+| 父目录里划出资源 | `path`：父目录；`role: "config"`；`children: [{ path: "media", role: "assets" }]`；`backup`：默认 | 子目录的文件不进父包，单独作资源配置，可单独勾选 |
+| 根目录仅作容器 | `path`：根目录；`role`：省略；`children: [{ path: "presets", role: "config" }]`；`env: ["MYPLUGIN_HOME"]`；`backup: "skip"` | 根目录自身不进包，子目录随 `MYPLUGIN_HOME` 一起搬家并备份 |
+| 外部大目录跟着环境变量走 | `path`：默认位置；`role: "assets"`；`env: ["MYPLUGIN_DATA"]`；`backup`：默认 | 变量设了就收变量指向处；没设收默认位置 |
+| 现实路径在主目录外 | `path`：默认位置；`role`：任意；`env` 或 `resolve`（可选）；`allowOutsideHome: true`；`id`：必填；`backup`：默认 | 需加 `allowOutsideHome: true` 且写 `id`；未加时收集 0 文件并提示（不回落 `path`）；已加且不在禁区时经受限绝对路径通道正常导出/恢复/回滚（跨机路径不同则拒写） |
+| 缓存不占备份 | `path`：缓存目录；`role: "cache"` | 不进包，也不会出现在父目录的备份里 |
+| 插件数据在 `$DSH_HOME` 下（协议 v2） | `path`：插件自己的目录名；`role: "config"`；`root: "dshHome"`；`dataDirsVersion: 2`；`backup`：默认 | 表示 `$DSH_HOME/<path>`，包内 ref 为 `@$/...`，恢复按目标机 `$DSH_HOME` 落位；路径不得命中 §5.13 禁认领清单 |
 
-## 4. 失败会怎样
+## 4. 失败模式
 
-声明写错时，多数情况是"这一条被丢弃、其余照常"，报告里出现一条提示。下表是你会看到的说法、原因和改法。
+声明写错时，多数情况是“这一条被丢弃、其余照常”，报告里出现一条提示。
+下表是你会看到的说法、原因和改法。
 
 | 你会看到什么 | 为什么 | 怎么办 |
 |---|---|---|
@@ -495,12 +584,12 @@ effectiveBackup = explicitBackup ?? (role === "cache" ? "skip" : "take");
 | `resolve.fromSetting` 需要协议 v3 | v1/v2 声明里写了 `resolve.fromSetting` | 写 `"dataDirsVersion": 3`，且不要与 `from`/`key` 混用 |
 | `consistency` 需要协议 v3 | v1/v2 声明里写了 `consistency` | 写 `"dataDirsVersion": 3`，并使用 `"default"` 或 `"sqlite-wal"` |
 | `root` 取值非法 | v2 的 `root` 不是 `osHome` / `dshHome` | 改成这两个值之一 |
-| 路径不可认领（`reserved-dsh-path`） | `dshHome` 根的路径命中 5.13 清单（如 `profiles`、`sessions`、`credentials`、`settings.yaml`、`.credentials.yaml`、`storages`、`plugin-data`、`dsh-config-manager`、`cache` 等） | 改声明 `$DSH_HOME/<插件自己的目录>` 这类普通目录 |
+| 路径不可认领（`reserved-dsh-path`） | `dshHome` 根的路径命中 §5.13 清单（如 `profiles`、`sessions`、`credentials`、`settings.yaml`、`.credentials.yaml`、`storages`、`plugin-data`、`dsh-config-manager`、`cache` 等） | 改声明 `$DSH_HOME/<插件自己的目录>` 这类普通目录 |
 | 排除项或白名单项写错了（会在报告里提示） | 某一项不是合法相对路径：结尾带 `/`、以 `/` 开头、含 `~` 段、`.`、`..`、空段 | 该项被丢弃、不生效，报告里会列出这一项。去掉结尾的 `/`：写 `diag` 而不是 `diag/` |
 
 ## 5. 精确规范
 
-这一节是第 1–6 节背后的完整规则，作者排查疑难时看；只想知道"怎么写"的话，前四节够了。
+这一节是§1–§6背后的完整规则，作者排查疑难时看；只想知道“怎么写”的话，前四节够了。
 
 ### 5.1 判定顺序
 
@@ -508,11 +597,11 @@ effectiveBackup = explicitBackup ?? (role === "cache" ? "skip" : "take");
 
 1. **协议版本（`dsh.dataDirsVersion`）**：可选整数，省略等价于 `1`；接受 `1`、`2` 与 `3`，其余值（含非整数）一律按 `unsupported-protocol-version` 拒绝整份声明，避免旧宿主误解释未来版本。`root` 在 `2` 和 `3` 中合法（`1` 里出现 `root` 时运行时按未知键告警并忽略，离线校验器报 `root-requires-v2`）；`resolve.fromSetting` 与 `consistency` 仅在 `3` 中合法（在 v1/v2 中离线校验器分别报 `from-setting-requires-v3` 与 `consistency-requires-v3`）。
 2. **条目合法性**：元素必须是对象，否则丢弃该条（`not-an-object`）。
-3. **字段类型、未知键与默认值**：离线 Schema 与语义校验器对未知键和非法字段严格报 `error`。运行时消费者**不得静默忽略**未知键或影响收集范围的可选字段（`backup`、`exclude`、`include`），必须产出结构化诊断（`declaration.unknown-key` / `declaration.field-ignored`）并独立执行敏感文件过滤。新/严格消费者推荐在运行时 fail-closed（跳过受影响区域）；遗留 v1/v2 告警保留兼容模式详见 [`docs/compatibility.md`](./docs/compatibility.md)。缺省值统一为：`role = "config"`、`effectiveBackup = explicitBackup ?? (role === "cache" ? "skip" : "take")`、`allowOutsideHome = false`、`required = false`、`root = parent?.root ?? "osHome"`（顶层默认 `osHome`，子区域随父继承）。结构字段（`path` / `id` / `children` / `allowOutsideHome` 缺 `id` / 非法 `root`）非法**必须**丢弃对应条目并报码。
+3. **字段类型、未知键与默认值**：离线 Schema 与语义校验器对未知键和非法字段严格报 `error`。运行时消费者**不得静默忽略**未知键或影响收集范围的可选字段（`backup`、`exclude`、`include`），必须产出结构化诊断（`declaration.unknown-key` / `declaration.field-ignored`）并独立执行敏感文件过滤。新/严格消费者推荐在运行时 fail-closed（跳过受影响区域）；遗留 v1/v2 告警保留兼容模式详见 [`docs/compatibility.zh-CN.md`](./docs/compatibility.zh-CN.md)。缺省值统一为：`role = "config"`、`effectiveBackup = explicitBackup ?? (role === "cache" ? "skip" : "take")`、`allowOutsideHome = false`、`required = false`、`root = parent?.root ?? "osHome"`（顶层默认 `osHome`，子区域随父继承）。结构字段（`path` / `id` / `children` / `allowOutsideHome` 缺 `id` / 非法 `root`）非法**必须**丢弃对应条目并报码。
 4. **`id`、`children` 深度与静态冲突校验**：`id` 格式、整份声明树内唯一；`children` 必须是非空数组且嵌套深度 ≤ 5（超限报 `max-depth-exceeded`）；父级静态字面 `exclude` 不得覆盖子区域 `path`（否则报 `child-excluded-by-parent`）；子区域可以省 `id`（父有 `id` 时派生 `<父id>/<相对段>`）。
 5. **`path` 合法性**：空串、绝对路径（`/` 开头或 `X:` / `X:/`）、UNC（`\\server\share` / `//server/share`）、`~`、`.`、`..`、重复分隔符 `//`、以 `/` 结尾、含 NUL ⇒ 丢弃该条（`invalid-path`）。`@$` 开头一律 ⇒ `reserved-prefix` 并丢弃。`path` 基准：顶层区域相对所选 `root`（默认 `osHome`），`children` 中继承父根时相对父区域、显式换根时相对自己的根。
-6. **路径求解与父子联动**：`env`（第一个非空、非同默认值的变量）→ 否则 `resolve`（7 类可读性/键校验通过才用，失败退回）→ 否则 `path`。未自带 `env`/`resolve` 的子区域自动随父重算路径（父不可用时按 `position.parent-unavailable` 丢弃）；自带 `env`/`resolve` 并搬出父目录或跨根的子区域允许脱离父目录独立生效（仍受 `allowOutsideHome` 与非父子重叠检测保护）。v2 及以上解析出的物理位置再按包含关系归根：落在 `$DSH_HOME` 内 ⇒ `dshHome`，否则落在 OS 主目录内 ⇒ `osHome`，两者之外 ⇒ `absolute`；相对值按声明 `root` 的基准解析，两根重合时取 `dshHome`。v1 保持旧口径。
-7. **根与授权**：结果在 `osHome` 或 `dshHome` 内 ⇒ 正常收；在两者之外 ⇒ 未写 `allowOutsideHome: true` 或落入系统/主目录上级一律收集 0 文件并告警（绝不回落 `path`），已写 `allowOutsideHome: true` + `id` 则标为 `absolute` 根，经宿主按区域目录构造的受限通道执行导出/恢复/快照/回滚（旧宿主未提供该通道时安全跳过并提示）。`dshHome` 根命中 5.13 禁认领清单的条目在收集/导入前丢弃并报 `reserved-dsh-path`。
+6. **路径求解与父子联动**：`env`（第一个非空、非同默认值的变量）→ 否则 `resolve`（7 类可读性/键校验通过才用，失败退回）→ 否则 `path`。未自带 `env`/`resolve` 的子区域自动随父重算路径（父不可用时按 `position.parent-unavailable` 丢弃）；自带 `env`/`resolve` 并搬出父目录或跨根的子区域允许脱离父目录独立生效（仍受 `allowOutsideHome` 与非父子重叠检测保护）。v2 及以上解析出的物理位置再按包含关系归根：落在 `$DSH_HOME` 内 ⇒ `dshHome`，否则落在用户主目录内 ⇒ `osHome`，两者之外 ⇒ `absolute`；相对值按声明 `root` 的基准解析，两根重合时取 `dshHome`。v1 保持旧口径。
+7. **根与授权**：结果在 `osHome` 或 `dshHome` 内 ⇒ 正常收；在两者之外 ⇒ 未写 `allowOutsideHome: true` 或落入系统/主目录上级一律收集 0 文件并告警（绝不回落 `path`），已写 `allowOutsideHome: true` + `id` 则标为 `absolute` 根，经宿主按区域目录构造的受限通道执行导出/恢复/快照/回滚（旧宿主未提供该通道时安全跳过并提示）。`dshHome` 根命中 §5.13 禁认领清单的条目在收集/导入前丢弃并报 `reserved-dsh-path`。
 8. **父子扣除与扫描期剪枝**：v1 固定协议语义（不可关闭）：仍在父目录内的子区域（含 `config` / `assets` / `cache` / `backup: "skip"`）覆盖的子树自动从父区域收集面中扣除，并在目录扫描期直接剪枝，绝不重复遍历或重复收集。
 9. **`exclude` / `include`**：先按 `include` 选（不写就是全收），再按 `exclude` 剔；`exclude` 命中即硬排除。
 10. **`role` 与 `backup`**：按统一公式 `effectiveBackup = explicitBackup ?? (role === "cache" ? "skip" : "take")` 判定是否进包；`skip` 不进包，`config` 进 `pluginData`，`assets` 及 `cache + take` 进 `pluginAssets`。
@@ -520,13 +609,14 @@ effectiveBackup = explicitBackup ?? (role === "cache" ? "skip" : "take");
 
 ### 5.2 根与寻址
 
-- **系统主目录 `osHome`（默认）**：顶层 `path` 默认相对它解析；`env` 与 `resolve` 解析出**绝对路径**时按 v2 包含关系归类（v1 原样按主目录内/外判定），相对值在 v1 及 `root: "osHome"` 时按主目录解析。Windows 是 `C:/Users/<用户>`，macOS 是 `/Users/<用户>`。
-- **DSH 家目录 `dshHome`（协议 v2 声明）**：v2 区域可写 `"root": "dshHome"`，`path` 相对 `$DSH_HOME` 解析（例如 `"dsh-pet"` ⇒ `$DSH_HOME/dsh-pet`）。区域随后与内置 `dshHome` 区域同构：包内 ref 为 `@$/dsh-pet/...`，单元键为 `@$dsh-pet`，跨机恢复按目标机当前 `$DSH_HOME` 重算。插件在 `path` 里仍**不能**写 `@$` 前缀（`reserved-prefix`）；`@$/xxx` 只是包内与内部身份编码。
+- **用户主目录 `osHome`（默认）**：顶层 `path` 默认相对它解析；`env` 与 `resolve` 解析出**绝对路径**时按 v2 包含关系归类（v1 原样按主目录内/外判定），相对值在 v1 及 `root: "osHome"` 时按主目录解析。Windows 是 `C:/Users/<用户>`，macOS 是 `/Users/<用户>`。
+- **DSH 主目录 `dshHome`（协议 v2 声明）**：v2 区域可写 `"root": "dshHome"`，`path` 相对 `$DSH_HOME` 解析（例如 `"dsh-pet"` ⇒ `$DSH_HOME/dsh-pet`）。区域随后与内置 `dshHome` 区域同构：包内 ref 为 `@$/dsh-pet/...`，单元键为 `@$dsh-pet`，跨机恢复按目标机当前 `$DSH_HOME` 重算。插件在 `path` 里仍**不能**写 `@$` 前缀（`reserved-prefix`）；`@$/xxx` 只是包内与内部身份编码。
 - **绝对路径**：由 `env`/`resolve` 解析到主目录外时产生，必须 `allowOutsideHome: true`。包里记录这种路径时写成 `//` 加绝对路径，例如 `//D:/GameData/media`（Windows）或 `//home/other/media`（Linux）。`//` 只是包内的写法，你在 `package.json` 里**不能**直接写 `path: "//D:/..."`——`path` 只接受主目录内的相对路径。
 
 ### 5.3 父子扣除与策略隔离
 
-父区域声明 `children` 后，仍在父目录内的子区域覆盖的子树从父区域收集面中扣除是 **v1 固定协议语义，不可关闭**：父区域自动跳过所有子区域（包括 `config` / `assets` / `cache` / `backup: "skip"`）覆盖的子树，扫描期直接剪枝避免重复遍历，无需父区域手写 `exclude`。支持最多 5 层嵌套（`MAX_DECLARED_NESTING_DEPTH = 5`）。
+父区域声明 `children` 后，仍在父目录内的子区域覆盖的子树从父区域收集面中扣除是 **v1 固定协议语义，不可关闭**：父区域自动跳过所有子区域（包括 `config` / `assets` / `cache` / `backup: "skip"`）覆盖的子树，扫描期直接剪枝避免重复遍历，无需父区域手写 `exclude`。
+支持最多 5 层嵌套（`MAX_DECLARED_NESTING_DEPTH = 5`）。
 
 **位置随父，策略独立**：
 
@@ -536,7 +626,8 @@ effectiveBackup = explicitBackup ?? (role === "cache" ? "skip" : "take");
 
 ### 5.4 `role` 与 cache
 
-`config` 与 `assets` 的区别只在"进哪一类"，两者默认都进包（`effectiveBackup = "take"`）。`cache` 是"可重建数据"：默认 `effectiveBackup = "skip"`，不进配置/资源备份，也不会被父区域意外收走；显式写 `backup: "take"` 时按资源收进 `pluginAssets`（不再被 cache 洞剔除）。
+`config` 与 `assets` 的区别只在“进哪一类”，两者默认都进包（`effectiveBackup = "take"`）。
+`cache` 是“可重建数据”：默认 `effectiveBackup = "skip"`，不进配置/资源备份，也不会被父区域意外收走；显式写 `backup: "take"` 时按资源收进 `pluginAssets`（不再被 cache 洞剔除）。
 
 ### 5.5 `include` / `exclude` 匹配语法（文件匹配、目录命中与扫描剪枝）
 
@@ -567,26 +658,29 @@ effectiveBackup = explicitBackup ?? (role === "cache" ? "skip" : "take");
 
 ### 5.7 导入侧校验
 
-把备份恢复到另一台机器时，`osHome` 内的路径按新机器的 OS 主目录重算，`dshHome` 内的路径（包内 ref 带 `@$/` 前缀）按新机器当前 `$DSH_HOME` 重算；绝对路径按包里记录的原值比对：
+把备份恢复到另一台机器时，`osHome` 内的路径按新机器的用户主目录重算，`dshHome` 内的路径（包内 ref 带 `@$/` 前缀）按新机器当前 `$DSH_HOME` 重算；绝对路径按包里记录的原值比对：
 
 - 声明里记的绝对路径与本机解析结果**归一后完全一致**（分隔符统一成 `/`、去掉结尾 `/`、Windows 盘符字母大写，其余逐字符比）⇒ 正常按目标路径模型比对；
-- 不一致 ⇒ 该区域整体报"路径对不上"，**一个字节都不写**，不会猜一个近似路径；
-- 导入写入仍须通过本机声明白名单（按 `(root, rel)` 精确匹配，见 5.9 与 5.13）并再次过敏感文件与禁认领判据；包内 `@$/profiles/...` 等路径**本身不构成授权**，目标机没有合法声明就逐条拒绝、零字节写入。
+- 不一致 ⇒ 该区域整体报“路径对不上”，**一个字节都不写**，不会猜一个近似路径；
+- 导入写入仍须通过本机声明白名单（按 `(root, rel)` 精确匹配，见 §5.9 与 §5.13）并再次过敏感文件与禁认领判据；包内 `@$/profiles/...` 等路径**本身不构成授权**，目标机没有合法声明就逐条拒绝、零字节写入。
 - 本机无外置目录门面或未授权 ⇒ 该区域跳过并提示（旧宿主未提供 `absoluteFsOf` 受限通道时按门面缺失提示跳过）。
 
 ### 5.8 非父子区域重叠处理
 
-父子区域按 5.3 的固定所有权扣除规则处理。对于**不构成合法父子关系**的任意两个区域（**跨越 `config` / `assets` / `cache` 全分区**，不允许通过不同分区标签绕过检查），v1 按三阶段确定性执行，绝不自行挑选一方覆盖另一方，也不引入自动优先级决胜：
+父子区域按 §5.3 的固定所有权扣除规则处理。
+对于**不构成合法父子关系**的任意两个区域（**跨越 `config` / `assets` / `cache` 全分区**，不允许通过不同分区标签绕过检查），v1 按三阶段确定性执行，绝不自行挑选一方覆盖另一方，也不引入自动优先级决胜：
 
 1. **第一阶段（词法路径检查）**：对解析后的路径执行平台适配规范化并按确定性顺序比对，检测完全相同路径（`same-path`）与未通过 `children` 建立合法父子关系的嵌套路径（`unlinked-nesting`），结果不依赖声明数组或加载顺序。
 2. **第二阶段（真实路径检查）**：对磁盘上存在的目录执行 `realpath` 检查，检测符号链接/junction 导致的相同目录与嵌套目录（`realpath-overlap`），防止经不同路径绕过物理重叠检查。
 3. **第三阶段（错误处理与冲突链）**：`ENOENT` 视为目录不存在（按 `required` 规则处理）；其他无法验证的文件系统错误（如 `EACCES`）判 `realpath-unverifiable` 安全跳过并产出诊断，绝不默认无冲突；形成 A-B、B-C 等多区域冲突链时，所有受影响区域均被确定性跳过，不随声明顺序变化。
 
-内置来源已覆盖的路径上出现插件自述声明时，沿用 5.9 的内置优先阴影规则（`overlap.shadowed`），自述区域丢弃且不重复收集。自动区域优先级决胜（跨来源收敛）在 v1 中暂停（见第 8 节）。
+内置来源已覆盖的路径上出现插件自述声明时，沿用 §5.9 的内置优先阴影规则（`overlap.shadowed`），自述区域丢弃且不重复收集。
+自动区域优先级决胜（跨来源收敛）在 v1 中暂停（见 §8）。
 
-### 5.9 声明从哪里读
+### 5.9 声明发现与确定性规模上限
 
-> **参考实现附注（Informative — DSH Config Manager）**：下述具体分区名（`pluginData` / `pluginAssets`）、定时备份勾选框、漂移台账、内置来源阴影及具体数量上限（全局 500 区域 / 300 扫描包 / 20 条展开提示）属于参考实现自身口径。其他消费者可自定义存储布局与上限，但上限必须确定性截断并产出对应诊断码，绝不得静默丢弃条目。
+> **参考实现附注（Informative — `dsh-config-manager`）**：下述具体分区名（`pluginData` / `pluginAssets`）、定时备份勾选框、漂移台账、内置来源阴影及具体数量上限（全局 500 区域 / 300 扫描包 / 20 条展开提示）属于参考实现自身口径。
+> 其他消费者可自定义存储布局与上限，但上限必须确定性截断并产出对应诊断码，绝不得静默丢弃条目。
 
 - 只读**已安装插件**的 `package.json`：当前档案下 `node_modules/<包名>/package.json` 里的 `dsh.dataDirs`。源码目录里写声明不会生效，装好之后才被读到。
 - **插件卸载后的残留可见性**：插件曾声明过的区域会进本机漂移台账；插件被卸载或移除后，如果对应目录在磁盘上仍然存在，导出检查会继续保留该卸载插件的可见记录与提示，而不是悄悄丢失。
@@ -600,20 +694,21 @@ effectiveBackup = explicitBackup ?? (role === "cache" ? "skip" : "take");
   4. 超出上限的条目不参与运行时处理，每个被截断的插件均产出结构化诊断 `declaration.area-cap-exceeded`（含包名与截断条目数）。
 - **告警展示上限**：每条声明的人类可读提示最多展开 **20** 条（`MAX_DECLARED_WARNINGS`），超出部分计入溢出数并产出 `declaration.warnings-truncated` 诊断；结构化的逐区域丢弃诊断不因展示上限而丢失。
 - **内置来源优先**：DSH 自己管着若干插件数据目录（内置插件与预留根），分两类，行为不同：
-  - 落在**配置类 / 资源类**内置目录里：这条声明被丢弃并提示（在 `report.diagnostics` 中附带 `shadowedBy` 归属包名、分区与路径），不会被拼成"半个目录"；想收里面的子集，只能由 DSH 自己声明。
+  - 落在**配置类 / 资源类**内置目录里：这条声明被丢弃并提示（在 `report.diagnostics` 中附带 `shadowedBy` 归属包名、分区与路径），不会被拼成“半个目录”；想收里面的子集，只能由 DSH 自己声明。
   - 落在**缓存类**内置目录里：声明本身有效、不会丢弃，但那个目录里的文件在默认配置下不会按配置收走。
 - 目录不存在本身不是错误：静默跳过；只有写 `required: true` 时才会报出来。
-- 声明只解决"数据在哪"，**不构成写权限**：DSH 只在收集与恢复时读写这些路径，不会因为声明而创建目录或改你的插件。
+- 声明只解决“数据在哪”，**不构成写权限**：DSH 只在收集与恢复时读写这些路径，不会因为声明而创建目录或改你的插件。
 
-### 5.10 包里长什么样
+### 5.10 包内表示
 
-> **参考实现附注（Informative — DSH Config Manager）**：下述 `@$/...`、`//...` 包内路径编码、分区路由（`pluginData` / `pluginAssets`）以及 `manifest.areas[]` 属于参考实现的归档格式（`dsh-config-manager` 内的 `bundle-format-v1.md`）。其他备份/同步工具可采用自有归档格式，但必须保留 `osHome`/`dshHome`/`absolute` 根区分、稳定身份语义与 5.7 的跨机校验规则。
+> **参考实现附注（Informative — `dsh-config-manager`）**：下述 `@$/...`、`//...` 包内路径编码、分区路由（`pluginData` / `pluginAssets`）以及 `manifest.areas[]` 属于参考实现的归档格式（`dsh-config-manager` 内的 `bundle-format-v1.md`）。
+> 其他备份/同步工具可采用自有归档格式，但必须保留 `osHome`/`dshHome`/`absolute` 根区分、稳定身份语义与 §5.7 的跨机校验规则。
 
-- 配置类区域进配置分区，资源类区域进资源分区，两类都按"区域"分组，用户可以逐区域勾选、逐区域看差异。
-- `osHome` 内的路径在包里记根内相对位置；`dshHome` 内的路径记 `@$/<根内相对路径>`（单元键 `@$<根内相对路径>`），恢复时按目标机当前 `$DSH_HOME` 重算；绝对路径记成 `//` 加原路径，用于 5.7 的比对。`manifest.areas[]` 对 `dshHome` 区域记 `root: "dshHome"`。
+- 配置类区域进配置分区，资源类区域进资源分区，两类都按“区域”分组，用户可以逐区域勾选、逐区域看差异。
+- `osHome` 内的路径在包里记根内相对位置；`dshHome` 内的路径记 `@$/<根内相对路径>`（单元键 `@$<根内相对路径>`），恢复时按目标机当前 `$DSH_HOME` 重算；绝对路径记成 `//` 加原路径，用于 §5.7 的比对。`manifest.areas[]` 对 `dshHome` 区域记 `root: "dshHome"`。
 - `label` 只影响本机界面显示，不写进包，也不会因为改名字而产生差异。
 
-### 5.11 Schema、离线语义校验器与运行时职责边界及诊断结构
+### 5.11 职责边界（Schema / 离线校验器 / 运行时）与诊断
 
 协议校验与执行按三层清晰划分职责（标准 JSON Schema **不使用自定义扩展**，负责静态结构与递归 `children` 形状，不声称其能独立校验跨元素 `id` 唯一性或跨层级业务语义）：
 
@@ -639,22 +734,29 @@ interface DataDirDiagnostic {
 }
 ```
 
-常用稳定错误/诊断码：`unsupported-protocol-version`、`root-requires-v2`、`from-setting-requires-v3`、`consistency-requires-v3`、`invalid-root`、`reserved-dsh-path`、`not-an-object`、`reserved-prefix`、`missing-path`、`invalid-path`、`invalid-id`、`duplicate-id`、`invalid-children`、`max-depth-exceeded`、`child-excluded-by-parent`、`id-required`、`invalid-manifest`、`missing-data-dirs`、`invalid-data-dirs`、`declaration.unknown-key`、`declaration.field-ignored`、`declaration.pattern-ignored`、`declaration.unused-field`、`declaration.missing-sensitive-exclude`、`declaration.area-cap-exceeded`、`declaration.package-cap-exceeded`、`declaration.warnings-truncated`、`resolve.unsafe-path`、`resolve.invalid-value`、`resolve.missing` / `resolve.unreadable` / `resolve.too-large` / `resolve.not-regular` / `resolve.bad-json` / `resolve.key-absent` / `resolve.empty`、`position.env-invalid`、`position.not-allowed`、`position.forbidden`、`position.parent-unavailable`、`position.absolute-unsupported`、`overlap.shadowed`、`overlap.conflict`、`scan.unsafe-path`、`scan.unreadable`、`area.required-missing`、`target-fence:*`、`target-conflict:*`。
+常用稳定错误/诊断码（按稳定的 `code` 字段匹配，不要匹配提示文案）：
 
-> **公共字段与内部策略边界**：插件 `package.json` 仅支持本规范第 2 节及 JSON Schema 列出的公共声明字段；宿主内部实现选项（如内部身份键迁移策略等）不属于公共协议字段，不得写入 `package.json`。
+- **声明与版本校验**：`unsupported-protocol-version`、`root-requires-v2`、`from-setting-requires-v3`、`consistency-requires-v3`、`invalid-root`、`reserved-dsh-path`、`not-an-object`、`reserved-prefix`、`missing-path`、`invalid-path`、`invalid-id`、`duplicate-id`、`invalid-children`、`max-depth-exceeded`、`child-excluded-by-parent`、`id-required`、`invalid-manifest`、`missing-data-dirs`、`invalid-data-dirs`。
+- **声明告警与上限**：`declaration.unknown-key`、`declaration.field-ignored`、`declaration.pattern-ignored`、`declaration.unused-field`、`declaration.missing-sensitive-exclude`、`declaration.area-cap-exceeded`、`declaration.package-cap-exceeded`、`declaration.warnings-truncated`。
+- **解析（`resolve` 与位置）**：`resolve.unsafe-path`、`resolve.invalid-value`、`resolve.missing`、`resolve.unreadable`、`resolve.too-large`、`resolve.not-regular`、`resolve.bad-json`、`resolve.key-absent`、`resolve.empty`、`position.env-invalid`、`position.not-allowed`、`position.forbidden`、`position.parent-unavailable`、`position.absolute-unsupported`。
+- **重叠、扫描与导入**：`overlap.shadowed`、`overlap.conflict`、`scan.unsafe-path`、`scan.unreadable`、`area.required-missing`、`target-fence:*`、`target-conflict:*`。
+
+> **公共字段与内部策略边界**：插件 `package.json` 仅支持本规范§2及 JSON Schema 列出的公共声明字段；宿主内部实现选项（如内部身份键迁移策略等）不属于公共协议字段，不得写入 `package.json`。
 
 ### 5.12 文件系统安全与恢复保证范围
 
-> **规范性安全边界**：无论备份引擎如何实现，消费者在扫描与恢复期间都**必须**执行保守的符号链接/junction 拒绝策略、导入侧本地白名单校验与目标冲突拦截；通过 JSON Schema 绝不构成文件系统安全。下方快照/回滚实现细节属 **参考实现附注（Informative — DSH Config Manager）**。
+> **规范性安全边界**：无论备份引擎如何实现，消费者在扫描与恢复期间都**必须**执行保守的符号链接/junction 拒绝策略、导入侧本地白名单校验与目标冲突拦截；通过 JSON Schema 绝不构成文件系统安全。
+> 下方快照/回滚实现细节属 **参考实现附注（Informative — `dsh-config-manager`）**。
 
-- **扫描期保守链接策略（Stable）**：MVP 默认**不跟随**符号链接、Windows NTFS junction 及其他目录重解析点（区域根、祖先段及子目录均经 `lstat` 校验），遇到即安全跳过并记入报告告警；无法可靠确认的文件系统对象同样安全跳过。
+- **扫描期保守链接策略（Stable）**：当前协议版本默认**不跟随**符号链接、Windows NTFS junction 及其他目录重解析点（区域根、祖先段及子目录均经 `lstat` 校验），遇到即安全跳过并记入报告告警；无法可靠确认的文件系统对象同样安全跳过。
 - **恢复期安全防线（Stable）**：恢复前执行本地声明白名单校验、跨分区/跨区域目标路径冲突检测（`target-conflict`）与真实路径围栏（`createTargetSafetyChecker` + `writeFile(..., { symlink: 'reject' })`），阻止经目标符号链接或 junction 写入授权范围之外。
 - **回滚与事务边界（Limited）**：复用既有导入前快照（`createSnapshot`）、staging 与 `rollbackOnError`（默认开启）机制；单项写入失败时触发逆序补偿并报告 `ok: false`，绝不将部分成功伪装为完整成功。**不承诺**跨文件系统原子事务或断电级崩溃恢复。
 - **残余安全风险（显式声明）**：单次 `lstat`/`realpath` 校验与后续 `open`/`write` 之间仍存在经典的 TOCTOU（检查与使用时间差）窗口；某些非 symlink 形态的平台特殊重解析点（如云盘占位符）在无法被 `lstat` 识别时依赖 `realpath` 边界兜底。
 
-### 5.13 `$DSH_HOME` 禁认领路径（协议 v2）
+### 5.13 `$DSH_HOME` 禁认领路径（协议 v2+）
 
-插件自述声明（`dsh.dataDirs`）不得认领 `$DSH_HOME` 下的宿主控制面、参考实现控制面或噪声入口。判据按完整路径段、大小写不敏感匹配（Windows 大小写不敏感文件系统防绕过；折叠 `.`/`..` 后比较），命中即整条丢弃并报 `reserved-dsh-path`（导出、离线收集、导入白名单与离线校验器同一份判据）：
+插件自述声明（`dsh.dataDirs`）不得认领 `$DSH_HOME` 下的宿主控制面、参考实现控制面或噪声入口。
+判据按完整路径段、大小写不敏感匹配（Windows 大小写不敏感文件系统防绕过；折叠 `.`/`..` 后比较），命中即整条丢弃并报 `reserved-dsh-path`（导出、离线收集、导入白名单与离线校验器同一份判据）：
 
 - **宿主/控制面文件**：`settings.yaml`、`cordis.patch.yml`、`AGENTS.md`、`.credentials.yaml`；
 - **宿主/控制面目录**：`profiles`、`sessions`、`credentials`、`storages`、`attachments`、`skills`、`.agent-presets`；
@@ -664,8 +766,8 @@ interface DataDirDiagnostic {
 规则细节：
 
 1. 前缀按完整段边界命中：`storages` 及其子路径都禁止，`storages-extra` 不命中；`profiles-notes` 同理。
-2. 只限制**插件自述声明**：内置来源（如 `dsh-storages`、`ds-bot` 的 `bot`）与预留根 `plugin-data/<pkg>` 仍可合法认领它们自己的路径；被内置来源认领的其它路径继续由内置优先阴影处理（5.9）。
-3. `osHome` 根声明也受同一规则约束：当 `$DSH_HOME` 嵌在 OS 主目录内时（默认 `$DSH_HOME=~/.dsh`），声明 `.dsh/profiles` 物理上就是 `$DSH_HOME/profiles`，运行时会换算并拒绝；离线收集与导入白名单同口径。
+2. 只限制**插件自述声明**：内置来源（如 `dsh-storages`、`ds-bot` 的 `bot`）与预留根 `plugin-data/<pkg>` 仍可合法认领它们自己的路径；被内置来源认领的其它路径继续由内置优先阴影处理（§5.9）。
+3. `osHome` 根声明也受同一规则约束：当 `$DSH_HOME` 嵌在用户主目录内时（默认 `$DSH_HOME=~/.dsh`），声明 `.dsh/profiles` 物理上就是 `$DSH_HOME/profiles`，运行时会换算并拒绝；离线收集与导入白名单同口径。
 4. `env` / `resolve` 动态解析到禁认领路径时，在位置解析之后按最终 `(root, relPath)` 再判一次，命中即剔除该区域并出诊断，不写盘也不进包。
 5. 敏感文件判据（`.credentials.yaml` / `credentials*` / `secrets.*` / `.env*` / token 形态 / 私钥等）与 `isReservedInternalRel` 闸门原样保留，与禁认领规则互为两道独立防线；禁认领不替代敏感判据。
 6. 导入侧：包内 `@$/...` 路径必须匹配目标机本机声明或内置来源的白名单（按 `(root, rel)` 精确匹配），即使声明写错了禁认领路径也会在加入白名单前被过滤；未知/越权路径逐条拒绝，零字节写入。
@@ -674,20 +776,22 @@ interface DataDirDiagnostic {
 
 | 词 | 意思 |
 |---|---|
-| 主目录 / home | 当前用户的家目录。Windows `C:/Users/<你>`，macOS `/Users/<你>` |
-| DSH 家目录 | DSH 自己的数据目录（`$DSH_HOME`）；v2 可用 `root: "dshHome"` 声明其中的插件目录，`path` 里仍禁写 `@$/` 前缀（`@$/` 仅包内与内部身份编码） |
+| 主目录 / home | 当前用户的主目录。Windows `C:/Users/<你>`，macOS `/Users/<你>` |
+| DSH 主目录 | DSH 自己的数据目录（`$DSH_HOME`）；v2 可用 `root: "dshHome"` 声明其中的插件目录，`path` 里仍禁写 `@$/` 前缀（`@$/` 仅包内与内部身份编码） |
 | 区域（area） | `dataDirs` 数组里的一个元素，描述一个目录 |
 | `id` | 区域的稳定名字，用于跨搬家保持勾选归属 |
-| 根 | 路径的基准：系统主目录 `osHome`、DSH 家目录 `dshHome`（v2 声明）、绝对路径 `absolute` 三种；`@$` 是 `dshHome` 的包内/身份编码标记 |
+| 根 | 路径的基准：用户主目录 `osHome`、DSH 主目录 `dshHome`（v2 声明）、绝对路径 `absolute` 三种；`@$` 是 `dshHome` 的包内/身份编码标记 |
 | 硬排除 | `exclude` 命中就绝不进包，`include` 也无法加回 |
 | 父子扣除 | 子区域覆盖的子树从父区域里整体划走，父不再重复收 |
 | 资源 / 配置 / 缓存 | `role` 的三个取值，决定数据进哪一类、是否进包 |
 
 ## 7. 协议特性分层与参考实现能力矩阵
 
+> **状态区分**：本节严格区分 **Stable（稳定规范 / 参考实现已支持）**、**Limited（已有实现但存在明确限制）** 与 **Future（当前版本暂缓，未实现）**；暂缓能力见 §8。
+>
 > **规范性要求**：不支持某项可选或高版本能力的消费者**必须** fail-closed（跳过受影响区域并产出结构化诊断），绝不得退回默认路径或静默收集未授权数据。
 >
-> **参考实现附注（Informative — DSH Config Manager）**：下表状态说明反映参考实现 `dsh-config-manager@v0.18.1`；其他工具接入指南见 [`docs/implementing.md`](./docs/implementing.md)。
+> **参考实现附注（Informative — `dsh-config-manager`）**：下表状态说明反映参考实现 `dsh-config-manager@v0.18.1`；其他工具接入指南见 [`docs/implementing.zh-CN.md`](./docs/implementing.zh-CN.md)。
 
 | 能力 | 状态 | 说明与限制 |
 |---|---|---|
@@ -697,19 +801,19 @@ interface DataDirDiagnostic {
 | 非父子区域路径重叠保护（跨全部分区） | **Stable** | 含同路径、未声明 `parent` 的嵌套、符号链接真实路径重叠与不可验证降级；一律诊断 `overlap.conflict` 并安全跳过 |
 | `include` / `exclude`（含 `*` 与 `**`） | **Stable** | 不支持 `?` / `[...]` / `{a,b}` / `!` |
 | `env` / `resolve` 动态路径（主目录内） | **Stable** | `env` 规范化失败报 `position.env-invalid` 并跳过；`resolve` 仅读单文件、单层键、上限 64 KiB |
-| 扫描与恢复期链接/junction 防护 + 恢复目标冲突拦截 | **Stable** | MVP 默认不跟随任何目录链接/junction；存在 TOCTOU 残余窗口 |
+| 扫描与恢复期链接/junction 防护 + 恢复目标冲突拦截 | **Stable** | 当前协议版本默认不跟随任何目录链接/junction；存在 TOCTOU 残余窗口 |
 | 协议版本治理（`dsh.dataDirsVersion = 1 / 2 / 3`）与统一诊断结构 | **Stable** | 省略默认为 1；2 新增 `root`；3 新增 `resolve.fromSetting` 与 `consistency`；未知版本整份拒绝 `unsupported-protocol-version`；低版本写高版本字段报对应错误码 |
 | `root: "dshHome"` 声明（协议 v2+） | **Stable** | 区域与内置 `dshHome` 区域同构：包内 ref `@$/...`、单元键 `@$...`、按目标机 `$DSH_HOME` 恢复；禁认领路径报 `reserved-dsh-path` |
-| `env` / `resolve` 结果按物理包含归类（协议 v2+） | **Stable** | 落在 `$DSH_HOME` ⇒ `dshHome`、否则 OS 主目录 ⇒ `osHome`、其余 ⇒ `absolute`；两根重合取 `dshHome`；v1 保持旧口径 |
+| `env` / `resolve` 结果按物理包含归类（协议 v2+） | **Stable** | 落在 `$DSH_HOME` ⇒ `dshHome`、否则用户主目录 ⇒ `osHome`、其余 ⇒ `absolute`；两根重合取 `dshHome`；v1 保持旧口径 |
 | `resolve.fromSetting` 宿主代理设置读取（协议 v3） | **Stable** | 严格隔离在插件自身设置命名空间内，阻断 `__proto__` / `constructor` / `prototype`；与 `from`/`key` 互斥 |
 | `consistency: "sqlite-wal"` 快照一致性（协议 v3） | **Stable** | 导出对 `.sqlite` / `.sqlite3` / `.db` 执行在线一致快照并跳过裸 `-wal`/`-shm`；恢复清理残留 `-wal`/`-shm` |
 | 离线校验（双 Schema / 参考实现离线校验器） | **Stable** | 严格校验声明合规性，不替代运行时安全检查 |
 | `allowOutsideHome` 主目录外绝对路径 | **Stable** | 宿主按区域构造受限绝对路径通道，支持导出/恢复/快照/回滚；拒绝禁区与符号链接根；跨机路径须精确一致（旧宿主无通道时安全跳过） |
 | 恢复回滚保护 | **Limited** | 复用导入前快照与 `rollbackOnError`，不保证跨文件系统原子事务或断电恢复 |
 
-## 8. 暂缓能力与未来扩展（Future / Not supported in current version）
+## 8. 暂缓能力与未来扩展
 
-以下高级能力明确**不在当前 MVP 支持范围内**，文档绝不将其描述为已支持：
+以下高级能力明确**不在当前协议版本支持范围内**，文档绝不将其描述为已支持：
 
 1. 完整的三层或多层通用区域所有权引擎（任意跨包/跨根所有权图求解）—— **Future**。
 2. 自动区域优先级决胜与跨插件数据所有权协调 —— **Future**。

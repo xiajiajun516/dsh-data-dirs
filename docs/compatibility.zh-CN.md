@@ -53,4 +53,9 @@
 - **默认模式（省略 `strict` 或 `false`）**：`ok` 为 `errors.length === 0`。警告写入 `warnings` 和 `diagnostics`，不会导致校验失败（100% 向后兼容）。
 - **严格模式（`strict: true` / `--strict`）**：`ok` 为 `errors.length === 0 && warnings.length === 0`。任何警告都会导致 `ok: false`（以及 CLI 退出码 `1`）。
 
-*（在 `v1.2.0` 中，向编程 API 传入 `{ strict: true }` 会启用如 `declaration.missing-sensitive-exclude` 等严格告警检查，但在 `errors` 为空时仍保留 `ok: true`；此前手动判断 `warnings.length === 0` 的调用方保持兼容。）*
+*（在 `v1.2.0` 中，向编程 API 传入 `{ strict: true }` 会启用如 `declaration.missing-sensitive-exclude` 等严格告警检查，但在 `errors` 为空时仍保留 `ok: true`；此前手动判断 `warnings.length === 0` 的调用方保持兼容。）
+*
+
+---
+
+[← 返回文档导航](../README.zh-CN.md)

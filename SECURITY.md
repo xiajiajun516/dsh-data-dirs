@@ -16,4 +16,5 @@ If you discover a security flaw in the `dsh.dataDirs` specification, JSON Schema
 
 ## Scope Reminder
 
-JSON Schema validation is **never** a complete security boundary. Runtime consumers must independently enforce all requirements in [`docs/security.md`](./docs/security.md).
+JSON Schema validation is **never** a complete security boundary.
+Runtime consumers must independently enforce all requirements in [`docs/security.md`](./docs/security.md).

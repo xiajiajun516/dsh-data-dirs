@@ -51,13 +51,15 @@
     "node": ">=20.0.0"
   },
   "scripts": {
-    "test": "node conformance/run-schema-suite.mjs && node scripts/render-registry.mjs --check && node --test test/cli.test.mjs test/registry.test.mjs test/workflow-security.test.mjs",
+    "test": "node conformance/run-schema-suite.mjs && node scripts/render-registry.mjs --check && node --test test/cli.test.mjs test/registry.test.mjs test/workflow-security.test.mjs && npm run lint:md",
+    "lint:md": "markdownlint-cli2",
     "validate": "node bin/dsh-data-dirs.mjs validate",
     "registry:sync": "node scripts/sync-registry.mjs",
     "registry:render": "node scripts/render-registry.mjs",
     "registry:check": "node scripts/render-registry.mjs --check"
   },
   "devDependencies": {
-    "ajv": "^8.17.1"
+    "ajv": "^8.17.1",
+    "markdownlint-cli2": "^0.25.0"
   }
 }

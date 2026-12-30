@@ -1,5 +1,7 @@
 # Protocol Evolution & Provenance History
 
+**Language**: English only.
+
 `dsh-data-dirs` was extracted as a standalone specification repository from [`xiajiajun516/dsh-config-manager`](https://github.com/xiajiajun516/dsh-config-manager) at commit [`5eaac9b2`](https://github.com/xiajiajun516/dsh-config-manager/commit/5eaac9b2) (latest release `v0.18.0`, 2026-12-25).
 
 Rather than importing noisy repository-wide checkpoint and revert commits, this repository starts with a clean baseline snapshot and links back to every historical milestone in the origin repository below.
@@ -24,6 +26,7 @@ Rather than importing noisy repository-wide checkpoint and revert commits, this 
 In earlier `dsh-config-manager` comments and internal plan folders (for example `data-dirs-v3-migration` or comments referencing `v2 §5.6`), version labels referred to **internal documentation/refactoring revisions**, not to the wire field `dsh.dataDirsVersion`.
 
 From this repository onward:
+
 - **`dsh.dataDirsVersion`** refers exclusively to the integer wire protocol version (`1`, `2`, ...).
 - **Git tags (`v1.0.0-rc.1`, `v1.0.0`, ...)** refer exclusively to this repository's specification release version (SemVer).
 
@@ -44,3 +47,7 @@ See [`docs/compatibility.md`](./compatibility.md) for the full versioning policy
 | 2026-12-27 | `v1.1.0` | Zero-runtime-dependency offline validator core (`src/validator.mjs`), TypeScript declarations, and standalone CLI (`npx dsh-data-dirs validate`) | `none` (wire `[1, 2]`) |
 | 2026-12-27 | `v1.1.1` | Published to npm via GitHub Actions OIDC Trusted Publishing with provenance attestation | `none` (wire `[1, 2]`) |
 | 2026-12-27 | `v1.2.0` | Wire protocol `v3` (`resolve.fromSetting` and `consistency: "sqlite-wal"`), `--strict` credential exclusion heuristic, and v3 examples/vectors | `new dataDirsVersion 3` (wire `[1, 2, 3]`) |
+
+---
+
+[← Back to Documentation](../README.md)

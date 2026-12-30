@@ -1,18 +1,17 @@
 # dsh-data-dirs
 
-[![npm version](https://img.shields.io/npm/v/dsh-data-dirs?label=npm)](https://www.npmjs.com/package/dsh-data-dirs)
-[![CI](https://github.com/xiajiajun516/dsh-data-dirs/actions/workflows/ci.yml/badge.svg)](https://github.com/xiajiajun516/dsh-data-dirs/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
+[![npm version](https://img.shields.io/npm/v/dsh-data-dirs?label=npm)](https://www.npmjs.com/package/dsh-data-dirs) [![CI](https://github.com/xiajiajun516/dsh-data-dirs/actions/workflows/ci.yml/badge.svg)](https://github.com/xiajiajun516/dsh-data-dirs/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 
 **An independent open protocol for declaring DeepSeek Harness (DSH) plugin data directories in `package.json`.**
 
 **English** · [简体中文](README.zh-CN.md)
 
-Package release **`v1.2.0`** (SemVer) · Wire protocol **`dsh.dataDirsVersion`**: `1`, `2`, `3` (strictly decoupled; see [Compatibility Policy](./docs/compatibility.md)).
+Repository release **`v1.2.0`** (SemVer) · Wire protocol **`dsh.dataDirsVersion`**: `1`, `2`, `3` (strictly decoupled; see [Compatibility Policy](./docs/compatibility.md)).
 
 ## Why dsh-data-dirs?
 
-DSH plugins store configs, media libraries, and caches outside their install directory (for example under `~/.<plugin>/`, `$DSH_HOME/<plugin>/`, or user-chosen folders). Without a standard declaration, backup, migration, and sync tools must guess or hardcode per-plugin paths.
+DSH plugins store configs, media libraries, and caches outside their install directory (for example under `~/.<plugin>/`, `$DSH_HOME/<plugin>/`, or user-chosen folders).
+Without a standard declaration, backup, migration, and sync tools must guess or hardcode per-plugin paths.
 
 `dsh-data-dirs` provides a tool-independent metadata contract, Draft 2020-12 JSON Schemas, a zero-dependency offline CLI validator, and a language-agnostic conformance suite.
 
@@ -25,7 +24,10 @@ flowchart LR
   T --> D["Safe Data Discovery"]
 ```
 
-> Declaring a directory **never** grants write access, triggers silent auto-backup, or authorizes network upload. Consumers must enforce all runtime defenses in [Security Model](./docs/security.md).
+In short: a plugin declares `dsh.dataDirs` in its `package.json`; an offline validator or CI checks it against the schema and static rules; compatible backup, migration, and sync tools can then discover the declared data directories safely.
+
+> Declaring a directory **never** grants write access, triggers silent auto-backup, or authorizes network upload.
+> Consumers must enforce all runtime defenses in [Security Model](./docs/security.md).
 
 ## Quick Start
 
@@ -58,9 +60,8 @@ For wire `v2` (`root: "dshHome"`), `v3` (`resolve.fromSetting`, `consistency: "s
 
 ## Compatible Plugins
 
-The list below is rendered from [`registry/plugins.json`](./registry/plugins.json) by the `Registry Sync` workflow. To get a plugin listed, open the [Plugin submission](https://github.com/xiajiajun516/dsh-data-dirs/issues/new?template=plugin-submission.yml) issue form; never hand-edit generated files.
-
-Listing means **static validation only**: it confirms that `package.json` follows the protocol syntax and static rules. It does **not** certify end-to-end backup, restore, or runtime safety.
+The list below is rendered from [`registry/plugins.json`](./registry/plugins.json) by the `Registry Sync` workflow.
+To get a plugin listed, open the [Plugin submission](https://github.com/xiajiajun516/dsh-data-dirs/issues/new?template=plugin-submission.yml) issue form; never hand-edit generated files.
 
 <!-- REGISTRY:START -->
 > Static validation checks `package.json` syntax and static protocol rules only. It does **not** certify end-to-end backup, restore, or runtime safety testing.
@@ -85,10 +86,9 @@ Listing means **static validation only**: it confirms that `package.json` follow
 
 ### How the Registry Is Maintained
 
-- The `Registry Sync` workflow runs daily (`0 3 * * *` UTC — 04:00 Europe/Berlin in winter; GitHub Actions cron does not follow DST, so it lands at 05:00 in summer) and on manual `workflow_dispatch`. It syncs the upstream catalog configured in [`registry/sources.json`](./registry/sources.json) plus seed entries, re-renders the bilingual compatibility lists, and runs the full test suite.
-- Discovery combines three candidate sources: configured seed entries; GitHub Code Search hits (including forks via `fork:only`) that also exist in the upstream catalog (scheduled runs, or `discover_search=true` on manual runs; uses the optional read-only `REGISTRY_SYNC_SEARCH_TOKEN` secret when set and falls back to `GITHUB_TOKEN`); and a bounded daily sweep of upstream catalog entries — newest first, 5,000 entries per run by default (`CATALOG_SCAN_LIMIT`). Only repositories whose manifest actually declares `dsh.dataDirs` are added to the registry; entries without a declaration are skipped and not listed.
-- When data changed, it pushes the fixed `automation/registry-sync` branch and the GitHub App `dsh-data-dirs-registry-sync` creates or updates a single pull request. It never auto-merges, force-pushes `main`, or writes to `main` directly.
-- A maintainer merges the pull request **manually** after the required `validate` CI check passes. No separate independent approval is required (required approvals = 0); merging is always a human decision.
+- The `Registry Sync` workflow runs daily (`0 3 * * *` UTC) and on manual `workflow_dispatch`. It discovers candidate plugins from configured seeds, GitHub Code Search, and a bounded upstream-catalog sweep, then re-renders the compatibility lists and runs the full test suite.
+- When data changes, it pushes the fixed `automation/registry-sync` branch and the GitHub App `dsh-data-dirs-registry-sync` creates or updates a single pull request. A maintainer merges that pull request **manually** after the required `validate` CI check passes — there is no auto-merge and no separate independent approval requirement (required approvals = 0).
+- See [Registry Automation](./docs/registry-automation.md) for schedule details, token behavior, scan limits, and merge policy.
 - Do not hand-edit the generated files: [`registry/plugins.json`](./registry/plugins.json), [`ecosystem/compatible-plugins.md`](./ecosystem/compatible-plugins.md), [`ecosystem/compatible-plugins.zh-CN.md`](./ecosystem/compatible-plugins.zh-CN.md), and the `REGISTRY` blocks in [`README.md`](./README.md) / [`README.zh-CN.md`](./README.zh-CN.md).
 
 ## Documentation
@@ -97,16 +97,20 @@ Listing means **static validation only**: it confirms that `package.json` follow
 |---|---|
 | [Specification (`SPECIFICATION.md`)](./SPECIFICATION.md) | Normative canonical protocol rules and diagnostic codes |
 | [Plugin Developer Guide](./docs/plugin-guide.md) | Step-by-step guide for declaring, validating, and registering plugins |
-| [Tool Implementing Guide](./docs/implementing.md) | Implementing `dsh.dataDirs` in backup, migration, and sync tools |
+| [Implementing `dsh.dataDirs` in Your Tool](./docs/implementing.md) | Guidance for backup, migration, sync, and audit tools |
 | [Security Model](./docs/security.md) | Threat model, forbidden paths, link refusal, and TOCTOU notes |
+| [Security Policy (`SECURITY.md`)](./SECURITY.md) | Vulnerability reporting and coordinated disclosure |
 | [Compatibility & Versioning](./docs/compatibility.md) | Decoupled versions, unknown-field rules, and strict API contract |
+| [Protocol Evolution & Provenance (`docs/history.md`)](./docs/history.md) | Milestones, origin commits, and release history |
 | [FAQ](./docs/faq.md) | Common questions for plugin authors and tool implementers |
+| [Registry Automation](./docs/registry-automation.md) | Discovery sources, schedule, merge policy, and generated files for the plugin registry |
 | [Contributing](./CONTRIBUTING.md) & [Governance](./GOVERNANCE.md) | Community entry, registry automation flow, and maintenance process |
 | [Examples](./examples/README.md) & [Conformance Suite](./conformance/README.md) | Validated `v1`/`v2`/`v3` samples and language-agnostic vectors |
 
 ## Related Projects
 
-[`dsh-config-manager`](https://github.com/xiajiajun516/dsh-config-manager) is Reference Consumer Implementation #1, supporting wire versions `1`, `2`, and `3`. `dsh-data-dirs` is governed independently: any discrepancy between a consumer and this repository is resolved in favor of [`SPECIFICATION.md`](./SPECIFICATION.md) and [`conformance/`](./conformance/README.md) per [`GOVERNANCE.md`](./GOVERNANCE.md).
+[`dsh-config-manager`](https://github.com/xiajiajun516/dsh-config-manager) is Reference Consumer Implementation #1, supporting wire versions `1`, `2`, and `3`.
+`dsh-data-dirs` is governed independently: any discrepancy between a consumer and this repository is resolved in favor of [`SPECIFICATION.md`](./SPECIFICATION.md) and [`conformance/`](./conformance/README.md) per [`GOVERNANCE.md`](./GOVERNANCE.md).
 
 ## Contributing & License
 

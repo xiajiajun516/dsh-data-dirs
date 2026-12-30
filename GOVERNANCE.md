@@ -1,6 +1,7 @@
 # Governance
 
-This repository (`xiajiajun516/dsh-data-dirs`) is the canonical source of truth for the `dsh.dataDirs` protocol. During the initial standalone phase it is maintained by `@xiajiajun516`, while following open processes designed for multi-consumer interoperability.
+This repository (`xiajiajun516/dsh-data-dirs`) is the canonical source of truth for the `dsh.dataDirs` protocol.
+During the initial standalone phase it is maintained by `@xiajiajun516`, while following open processes designed for multi-consumer interoperability.
 
 ## 1. Authority & Language
 
@@ -37,7 +38,8 @@ Editorial fixes (typos, links, clarifying prose that does not alter behavior) do
 
 ## 5. Security Disclosure
 
-Security vulnerabilities in the specification, schemas, or default security guidance must be reported privately per [`SECURITY.md`](./SECURITY.md). Coordinated disclosure will notify known consumer maintainers before publishing advisories when a specification flaw affects runtime safety.
+Security vulnerabilities in the specification, schemas, or default security guidance must be reported privately per [`SECURITY.md`](./SECURITY.md).
+Coordinated disclosure will notify known consumer maintainers before publishing advisories when a specification flaw affects runtime safety.
 
 ## 6. Compatibility Dispute Resolution
 
@@ -49,4 +51,5 @@ When two consumers disagree on the interpretation of a valid or invalid declarat
 
 ## 7. Contributor Pathway
 
-Contributors who consistently submit high-quality RFCs, conformance vectors, documentation improvements, or verified consumer integrations may be invited as repository collaborators as the ecosystem grows. See [`CONTRIBUTING.md`](./CONTRIBUTING.md) to get started.
+Contributors who consistently submit high-quality RFCs, conformance vectors, documentation improvements, or verified consumer integrations may be invited as repository collaborators as the ecosystem grows.
+See [`CONTRIBUTING.md`](./CONTRIBUTING.md) to get started.

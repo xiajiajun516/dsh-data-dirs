@@ -2,7 +2,8 @@
 
 [English](./security.md) · **简体中文**
 
-> **通过 JSON Schema 或离线校验绝不等于安全。** 每个读取、收集、归档或恢复插件数据目录的消费者，都**必须**在运行时独立执行以下全部安全边界。
+> **通过 JSON Schema 或离线校验绝不等于安全。**
+> 每个读取、收集、归档或恢复插件数据目录的消费者，都**必须**在运行时独立执行以下全部安全边界。
 
 ## 1. 四条安全不变量（规范性）
 
@@ -14,17 +15,22 @@
 ## 2. 任意路径防御
 
 ### 2.1 严格相对 `path` 值
-在协议 `v1`、`v2` 和 `v3` 中，`package.json` 的 `path` 字段必须是安全的相对路径（禁止前导 `/`、`\`、盘符 `C:`、UNC 路径 `\\server\share`、`~`、`.`、`..`、重复 `//`、结尾 `/`、控制字符/NUL 及保留前缀 `@$`）。公共协议禁止在 `package.json` 中直接填写绝对路径。
+
+在协议 `v1`、`v2` 和 `v3` 中，`package.json` 的 `path` 字段必须是安全的相对路径（禁止前导 `/`、`\`、盘符 `C:`、UNC 路径 `\\server\share`、`~`、`.`、`..`、重复 `//`、结尾 `/`、控制字符/NUL 及保留前缀 `@$`）。
+公共协议禁止在 `package.json` 中直接填写绝对路径。
 
 ### 2.2 禁用的主目录外绝对目录
+
 当 `allowOutsideHome: true`（配合 `id` 与 `env`/`resolve`）解析到用户主目录之外时，消费者必须拒绝盘符根、用户主目录本身、用户主目录祖先以及操作系统/系统目录（首路径段，大小写不敏感匹配）：
 
 - **Windows**：`windows`、`program files`、`program files (x86)`、`programdata`、`$recycle.bin`、`system volume information`、`users`（含其他用户主目录）、`system32`。
 - **POSIX（Linux / macOS）**：`etc`、`usr`、`var`、`bin`、`sbin`、`boot`、`dev`、`proc`、`sys`、`root`、`home`（含其他用户主目录）、`lib`、`lib32`、`lib64`、`libx32`、`libexec`。
 
-*（注：`system32`、`libx32`、`libexec` 与 `users` 反映了参考实现 `dsh-config-manager@v0.18.0` 已验证的拦截规则。）*
+*（注：`system32`、`libx32`、`libexec` 与 `users` 反映了参考实现 `dsh-config-manager@v0.18.0` 已验证的拦截规则。）
+*
 
-### 2.3 禁认领的 `$DSH_HOME` 路径（协议 v2）
+### 2.3 禁认领的 `$DSH_HOME` 路径（协议 v2+）
+
 当声明面向 `root: "dshHome"` —— 或在 `$DSH_HOME` 位于用户主目录内（默认 `~/.dsh`）时经 `osHome` 路径指向 `$DSH_HOME` —— 消费者必须按完整路径段、大小写不敏感拒绝宿主控制面与噪声路径（详见 [`SPECIFICATION.zh-CN.md`](../SPECIFICATION.zh-CN.md) §5.13）：
 
 - 控制面文件：`settings.yaml`、`cordis.patch.yml`、`AGENTS.md`、`.credentials.yaml`。
@@ -46,11 +52,16 @@
 
 - **`resolve.from`**：仅读取单个普通 JSON 文件（≤ 64 KiB，单一顶层键）。读取前消费者必须经 `lstat` + realpath 围栏逐段校验位于用户主目录内；任何符号链接、Windows junction/重解析点、路径越界或无法验证对象都**必须**产出 `resolve.unsafe-path` 并跳过该区域，**绝不**回退到 `path`。
 - **`resolve.fromSetting`（协议 v3）**：严格由宿主仅代理**声明插件自身的设置命名空间**（绝不暴露原始 `settings.yaml`、宿主设置或其他插件命名空间），并必须拒绝原型污染路径段（`__proto__`、`constructor`、`prototype`）。解析结果仍须经过完整的根归类、禁区拦截与符号链接/junction 校验。
-- **SQLite WAL 快照与恢复（`consistency: "sqlite-wal"`，协议 v3）**：导出时消费者必须以只读方式经在线备份 API 捕获数据库（跳过裸 `-wal`/`-shm` 边车文件）；恢复时必须清理目标前缀处残留的 `-wal`/`-shm` 文件，避免重放旧帧导致损坏。
+- **SQLite WAL 快照与恢复（`consistency: "sqlite-wal"`，协议 v3）**：导出时消费者必须以只读方式经在线备份 API 捕获数据库（跳过裸 `-wal`/`-shm` 伴生文件）；恢复时必须清理目标前缀处残留的 `-wal`/`-shm` 文件，避免重放旧帧导致损坏。
 - **目录扫描**：消费者不得跟随符号链接、Windows NTFS junction 或目录重解析点（涵盖根、祖先及子目录）。
 - **恢复围栏**：恢复写入必须重新校验目标包含关系并拒绝符号链接/junction 穿越，同时阻断指向同一物理路径的冲突重复写入（`target-conflict`）。
 - **残余 TOCTOU 风险**：单次 `lstat`/`realpath` 校验后紧接 `open`/`write` 仍保留经典的 TOCTOU（检查与使用时间差）窗口。句柄锁定遍历（`openat`/`O_NOFOLLOW`）作为未来改进项暂缓。
 
 ## 5. 独立敏感文件过滤
 
-即使插件未在 `exclude` 中排除敏感文件，消费者仍应独立过滤已知凭据/密钥模式（例如 `.credentials.yaml`、`secrets.*`、`.env*`、私钥、令牌文件）。声明内容绝不能绕过消费者自身的密钥脱敏策略。
+即使插件未在 `exclude` 中排除敏感文件，消费者仍应独立过滤已知凭据/密钥模式（例如 `.credentials.yaml`、`secrets.*`、`.env*`、私钥、令牌文件）。
+声明内容绝不能绕过消费者自身的密钥脱敏策略。
+
+---
+
+[← 返回文档导航](../README.zh-CN.md)
