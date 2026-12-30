@@ -170,8 +170,9 @@ describe('Registry Schemas (sources.schema.json & plugins.schema.json)', () => {
     const pluginsDoc = JSON.parse(raw);
     assert.equal(Boolean(validatePlugins(pluginsDoc)), true, JSON.stringify(validatePlugins.errors));
     assert.equal(pluginsDoc.$schema, './plugins.schema.json');
-    assert.equal(pluginsDoc.plugins.length, 9);
-    assert.equal(new Set(pluginsDoc.plugins.map((p) => p.id)).size, 9);
+    const pluginIds = pluginsDoc.plugins.map((p) => p.id);
+    assert.ok(pluginsDoc.plugins.length >= 9, 'registry must contain at least the seed plugins');
+    assert.equal(new Set(pluginIds).size, pluginIds.length, 'plugin ids must be unique');
     assert.equal(pluginsDoc.plugins.every((p) => p.endToEndTested === false), true);
   });
 
