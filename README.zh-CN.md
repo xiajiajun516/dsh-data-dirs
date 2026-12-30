@@ -84,8 +84,8 @@ npx dsh-data-dirs validate
 
 ### 插件名单如何维护
 
-- `Registry Sync` 工作流每周（UTC `17 3 * * 1`）及手动 `workflow_dispatch` 触发：同步 [`registry/sources.json`](./registry/sources.json) 配置的上游目录与种子条目，重新渲染双语兼容名单并运行完整测试套件。
-- 候选来源有三类：配置的种子条目；同时存在于上游目录的 GitHub Code Search 命中（每周定时，或手动触发时 `discover_search=true`；配置了只读 `REGISTRY_SYNC_SEARCH_TOKEN` secret 时优先使用，否则回退 `GITHUB_TOKEN`）；以及每周对上游目录条目的限量增量扫描——新的优先，默认每轮 1,000 条（`CATALOG_SCAN_LIMIT` 可调）。只有 manifest 确实声明了 `dsh.dataDirs` 的仓库才会进入名单；未声明的条目跳过、不写入名单。
+- `Registry Sync` 工作流每天（UTC `0 3 * * *`，冬令时柏林时间 04:00；GitHub Actions cron 不随夏令时调整，夏令时为 05:00）及手动 `workflow_dispatch` 触发：同步 [`registry/sources.json`](./registry/sources.json) 配置的上游目录与种子条目，重新渲染双语兼容名单并运行完整测试套件。
+- 候选来源有三类：配置的种子条目；同时存在于上游目录的 GitHub Code Search 命中（定时运行，或手动触发时 `discover_search=true`；配置了只读 `REGISTRY_SYNC_SEARCH_TOKEN` secret 时优先使用，否则回退 `GITHUB_TOKEN`）；以及每天对上游目录条目的限量增量扫描——新的优先，默认每轮 1,000 条（`CATALOG_SCAN_LIMIT` 可调）。只有 manifest 确实声明了 `dsh.dataDirs` 的仓库才会进入名单；未声明的条目跳过、不写入名单。
 - 有数据变化时，工作流推送固定分支 `automation/registry-sync`，由 GitHub App `dsh-data-dirs-registry-sync` 创建或更新唯一的 Pull Request。它从不自动合并、不强推 `main`，也不直接写入 `main`。
 - 必需的 `validate` CI 检查通过后，由维护者**人工合并** Pull Request。不强制独立审批（required approvals = 0）；合并始终是人的决定。
 - 请勿手改生成文件：[`registry/plugins.json`](./registry/plugins.json)、[`ecosystem/compatible-plugins.md`](./ecosystem/compatible-plugins.md)、[`ecosystem/compatible-plugins.zh-CN.md`](./ecosystem/compatible-plugins.zh-CN.md)，以及 [`README.md`](./README.md) / [`README.zh-CN.md`](./README.zh-CN.md) 中的 `REGISTRY` 区块。
