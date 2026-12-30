@@ -21,8 +21,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Step 4.2 scope: read-only Job A only. Job B (push) and Job C (PR) are not
-  # part of this stage and must not read any credential.
+  # Job A: read-only sync/render/test on trusted main. Job B pushes the verified
+  # artifact with its Deploy Key; Job C creates/updates the PR with its GitHub
+  # App credentials. Each write credential is scoped to a single Environment.
   jobA:
     name: Sync, render, and test (read-only)
     if: github.ref == 'refs/heads/main'
@@ -171,3 +172,389 @@ jobs:
               sed 's/^/  - /' "$RUNNER_TEMP/registry-sync-changed.txt"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+
+  jobB:
+    name: Push automation branch (Deploy Key)
+    needs: jobA
+    if: needs.jobA.result == 'success' && needs.jobA.outputs.has_changes == 'true' && github.ref == 'refs/heads/main' && (github.event_name != 'workflow_dispatch' || inputs.dry_run != true)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: registry-sync-push
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      head_sha: ${{ steps.prepare.outputs.head_sha }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Verify trusted run context
+        env:
+          WORKFLOW_NAME: ${{ github.workflow }}
+          REF_NAME: ${{ github.ref }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          [ "$WORKFLOW_NAME" = "Registry Sync" ] || { echo "::error::unexpected workflow: $WORKFLOW_NAME"; exit 1; }
+          [ "$REF_NAME" = "refs/heads/main" ] || { echo "::error::unexpected ref: $REF_NAME"; exit 1; }
+          case "$EVENT_NAME" in
+            schedule|workflow_dispatch) ;;
+            *) echo "::error::unexpected event: $EVENT_NAME"; exit 1 ;;
+          esac
+
+      - name: Download registry sync artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: registry-sync-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/registry-sync-artifact
+
+      - name: Verify artifact integrity
+        run: |
+          set -euo pipefail
+          artifact_dir="$RUNNER_TEMP/registry-sync-artifact"
+          artifact_files="$RUNNER_TEMP/registry-sync-artifact-files.txt"
+          allowed=(
+            "registry/plugins.json"
+            "ecosystem/compatible-plugins.md"
+            "ecosystem/compatible-plugins.zh-CN.md"
+            "README.md"
+            "README.zh-CN.md"
+          )
+          [ -d "$artifact_dir" ] || { echo "::error::artifact directory missing"; exit 1; }
+          cd "$artifact_dir"
+          [ -f SHA256SUMS ] || { echo "::error::artifact missing SHA256SUMS"; exit 1; }
+          if [ -n "$(find . -type l -print -quit)" ]; then
+            echo "::error::artifact contains a symlink"
+            exit 1
+          fi
+          mapfile -t manifest_lines < SHA256SUMS
+          [ "${#manifest_lines[@]}" -gt 0 ] || { echo "::error::empty SHA256SUMS"; exit 1; }
+          : > "$artifact_files"
+          for line in "${manifest_lines[@]}"; do
+            if ! printf '%s\n' "$line" | grep -Eq '^[0-9a-f]{64}  [^/].*$'; then
+              echo "::error::malformed SHA256SUMS line: $line"
+              exit 1
+            fi
+            artifact_path="${line#*  }"
+            matched=false
+            for allowed_path in "${allowed[@]}"; do
+              if [ "$artifact_path" = "$allowed_path" ]; then
+                matched=true
+                break
+              fi
+            done
+            if [ "$matched" != "true" ]; then
+              echo "::error::artifact path outside whitelist: $artifact_path"
+              exit 1
+            fi
+            if grep -Fxq "$artifact_path" "$artifact_files"; then
+              echo "::error::duplicate manifest path: $artifact_path"
+              exit 1
+            fi
+            echo "$artifact_path" >> "$artifact_files"
+            [ -f "$artifact_path" ] || { echo "::error::manifest file missing: $artifact_path"; exit 1; }
+          done
+          sha256sum -c --strict SHA256SUMS
+          {
+            echo "SHA256SUMS"
+            cat "$artifact_files"
+          } | LC_ALL=C sort > "$RUNNER_TEMP/registry-sync-expected-files.txt"
+          find . -type f -printf '%P\n' | LC_ALL=C sort > "$RUNNER_TEMP/registry-sync-actual-files.txt"
+          if ! diff -u "$RUNNER_TEMP/registry-sync-expected-files.txt" "$RUNNER_TEMP/registry-sync-actual-files.txt"; then
+            echo "::error::artifact file set does not match SHA256SUMS"
+            exit 1
+          fi
+          echo "Verified artifact with ${#manifest_lines[@]} file(s)"
+
+      - name: Configure Deploy Key SSH
+        env:
+          REGISTRY_SYNC_DEPLOY_KEY: ${{ secrets.REGISTRY_SYNC_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          if [ -z "${REGISTRY_SYNC_DEPLOY_KEY:-}" ]; then
+            echo "::error::REGISTRY_SYNC_DEPLOY_KEY is empty"
+            exit 1
+          fi
+          key_file="$RUNNER_TEMP/registry-sync-deploy-key"
+          known_hosts="$RUNNER_TEMP/registry-sync-known-hosts"
+          printf '%s\n' "$REGISTRY_SYNC_DEPLOY_KEY" > "$key_file"
+          chmod 600 "$key_file"
+          cat > "$known_hosts" <<'EOF'
+          github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl
+          EOF
+          chmod 600 "$known_hosts"
+
+      - name: Inspect automation branch and open PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: automation/registry-sync
+        run: |
+          set -euo pipefail
+          state_file="$RUNNER_TEMP/registry-sync-branch-state.env"
+          : > "$state_file"
+          remote_head="$(git ls-remote --heads origin "refs/heads/$BRANCH" | awk '{print $1}')"
+          if [ -n "$remote_head" ]; then
+            echo "BRANCH_EXISTS=true" >> "$state_file"
+            echo "REMOTE_HEAD=$remote_head" >> "$state_file"
+            git fetch -q origin "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
+            prs="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --base main --state open --json number,headRefOid --jq '.[] | [.number, .headRefOid] | @tsv')"
+            count="$(printf '%s\n' "$prs" | sed '/^$/d' | wc -l | tr -d ' ')"
+            if [ "$count" -ne 1 ]; then
+              echo "::error::Automation branch exists but open PR count for main is $count; refusing to modify branch or create PR."
+              exit 1
+            fi
+            pr_number="$(printf '%s\n' "$prs" | awk '{print $1}')"
+            pr_head="$(printf '%s\n' "$prs" | awk '{print $2}')"
+            if [ "$pr_head" != "$remote_head" ]; then
+              echo "::error::Open PR head $pr_head does not match remote automation branch head $remote_head."
+              exit 1
+            fi
+            echo "PR_NUMBER=$pr_number" >> "$state_file"
+          else
+            echo "BRANCH_EXISTS=false" >> "$state_file"
+          fi
+
+      - name: Prepare automation branch commit
+        id: prepare
+        run: |
+          set -euo pipefail
+          branch="automation/registry-sync"
+          automation_email="registry-sync-automation@users.noreply.github.com"
+          trailer="Automated-By: dsh-data-dirs-registry-sync"
+          artifact_dir="$RUNNER_TEMP/registry-sync-artifact"
+          changed_list="$RUNNER_TEMP/registry-sync-artifact-files.txt"
+          state_file="$RUNNER_TEMP/registry-sync-branch-state.env"
+          # shellcheck disable=SC1090
+          source "$state_file"
+          mapfile -t artifact_files < "$changed_list"
+          allowed=(
+            "registry/plugins.json"
+            "ecosystem/compatible-plugins.md"
+            "ecosystem/compatible-plugins.zh-CN.md"
+            "README.md"
+            "README.zh-CN.md"
+          )
+          check_automation_commits() {
+            local range="$1"
+            local sha email
+            while IFS= read -r sha; do
+              [ -z "$sha" ] && continue
+              email="$(git show -s --format=%ae "$sha")"
+              if [ "$email" != "$automation_email" ]; then
+                echo "::error::Non-automation commit $sha on automation branch (author $email)"
+                return 1
+              fi
+              if ! git show -s --format=%B "$sha" | grep -Fxq "$trailer"; then
+                echo "::error::Commit $sha on automation branch lacks automation trailer"
+                return 1
+              fi
+            done <<< "$(git rev-list "$range")"
+          }
+          is_allowed_path() {
+            local candidate="$1" ok
+            for ok in "${allowed[@]}"; do
+              if [ "$candidate" = "$ok" ]; then return 0; fi
+            done
+            return 1
+          }
+          git config user.name 'dsh-data-dirs-registry-sync[bot]'
+          git config user.email "$automation_email"
+          main_sha="$(git rev-parse HEAD)"
+          if [ "${BRANCH_EXISTS:-false}" = "true" ]; then
+            remote_head="${REMOTE_HEAD:-}"
+            if [ -z "$remote_head" ]; then
+              echo "::error::Missing remote head state"
+              exit 1
+            fi
+            git fetch -q origin "+refs/heads/$branch:refs/remotes/origin/$branch"
+            if [ "$(git rev-parse "refs/remotes/origin/$branch")" != "$remote_head" ]; then
+              echo "::error::Remote automation branch changed during the run"
+              exit 1
+            fi
+            check_automation_commits "$main_sha..$remote_head"
+            base_sha="$(git merge-base "$main_sha" "$remote_head")"
+            while IFS= read -r changed_path; do
+              [ -z "$changed_path" ] && continue
+              if ! is_allowed_path "$changed_path"; then
+                echo "::error::Automation branch contains unexpected path: $changed_path"
+                exit 1
+              fi
+            done <<< "$(git diff --name-only "$base_sha" "$remote_head")"
+            git checkout -q -B "$branch" "$remote_head"
+            if ! git merge-base --is-ancestor "$main_sha" HEAD; then
+              if ! git merge --no-commit --no-ff -m "$(printf 'Merge main into %s\n\n%s' "$branch" "$trailer")" "$main_sha"; then
+                mapfile -t unmerged < <(git diff --name-only --diff-filter=U)
+                if [ "${#unmerged[@]}" -eq 0 ]; then
+                  echo "::error::Merge failed without a conflict list"
+                  exit 1
+                fi
+                for conflicted in "${unmerged[@]}"; do
+                  if ! is_allowed_path "$conflicted"; then
+                    echo "::error::Merge conflict outside whitelist: $conflicted"
+                    git merge --abort || true
+                    exit 1
+                  fi
+                done
+                for conflicted in "${unmerged[@]}"; do
+                  git checkout "$main_sha" -- "$conflicted"
+                  git add -- "$conflicted"
+                done
+              fi
+            fi
+          else
+            git checkout -q -B "$branch" "$main_sha"
+          fi
+          # The final branch tree must be exactly main plus the verified artifact:
+          # reset every whitelisted path to main, then overlay the artifact files.
+          for allowed_path in "${allowed[@]}"; do
+            if git cat-file -e "$main_sha:$allowed_path" 2>/dev/null; then
+              git checkout "$main_sha" -- "$allowed_path"
+              git add -- "$allowed_path"
+            else
+              git rm -q -f --ignore-unmatch -- "$allowed_path"
+            fi
+          done
+          for artifact_path in "${artifact_files[@]}"; do
+            mkdir -p "$(dirname "$artifact_path")"
+            cp "$artifact_dir/$artifact_path" "$artifact_path"
+            git add -- "$artifact_path"
+          done
+          if [ -n "$(git ls-files -u)" ]; then
+            echo "::error::Unmerged paths remain after conflict resolution"
+            exit 1
+          fi
+          LC_ALL=C sort "$changed_list" > "$RUNNER_TEMP/registry-sync-artifact-sorted.txt"
+          git diff --cached --name-only "$main_sha" | LC_ALL=C sort > "$RUNNER_TEMP/registry-sync-staged-vs-main.txt"
+          if ! diff -u "$RUNNER_TEMP/registry-sync-artifact-sorted.txt" "$RUNNER_TEMP/registry-sync-staged-vs-main.txt"; then
+            echo "::error::Staged diff vs main does not match the verified artifact file set"
+            exit 1
+          fi
+          if git rev-parse --verify -q MERGE_HEAD >/dev/null 2>&1; then
+            git commit --no-edit
+          elif ! git diff --cached --quiet; then
+            git commit -m "chore(registry): automated registry sync" -m "$trailer"
+          else
+            if [ "${BRANCH_EXISTS:-false}" != "true" ]; then
+              echo "::error::No changes to commit for a new automation branch"
+              exit 1
+            fi
+          fi
+          head_sha="$(git rev-parse HEAD)"
+          if ! git merge-base --is-ancestor "$main_sha" "$head_sha"; then
+            echo "::error::main is not an ancestor of the automation head"
+            exit 1
+          fi
+          if [ "${BRANCH_EXISTS:-false}" = "true" ]; then
+            if ! git merge-base --is-ancestor "$remote_head" "$head_sha"; then
+              echo "::error::Automation branch update is not a fast-forward"
+              exit 1
+            fi
+          fi
+          check_automation_commits "$main_sha..$head_sha"
+          git diff --name-only "$main_sha" "$head_sha" | LC_ALL=C sort > "$RUNNER_TEMP/registry-sync-final-crosscheck.txt"
+          if ! diff -u "$RUNNER_TEMP/registry-sync-artifact-sorted.txt" "$RUNNER_TEMP/registry-sync-final-crosscheck.txt"; then
+            echo "::error::Final automation commit diff vs main does not match the verified artifact file set"
+            exit 1
+          fi
+          echo "head_sha=$head_sha" >> "$GITHUB_OUTPUT"
+
+      - name: Push automation branch
+        env:
+          GIT_SSH_COMMAND: ssh -i "${{ runner.temp }}/registry-sync-deploy-key" -o IdentitiesOnly=yes -o BatchMode=yes -o UserKnownHostsFile="${{ runner.temp }}/registry-sync-known-hosts" -o StrictHostKeyChecking=yes
+        run: |
+          set -euo pipefail
+          git push "git@github.com:${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/automation/registry-sync"
+
+      - name: Remove temporary SSH material
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/registry-sync-deploy-key" "$RUNNER_TEMP/registry-sync-known-hosts"
+
+  jobC:
+    name: Create or update pull request
+    needs: [jobA, jobB]
+    if: needs.jobA.result == 'success' && needs.jobB.result == 'success' && needs.jobA.outputs.has_changes == 'true' && github.ref == 'refs/heads/main' && (github.event_name != 'workflow_dispatch' || inputs.dry_run != true)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: registry-sync-pr
+    permissions:
+      contents: read
+    steps:
+      - name: Create GitHub App installation token
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ secrets.REGISTRY_SYNC_APP_CLIENT_ID }}
+          private-key: ${{ secrets.REGISTRY_SYNC_APP_PRIVATE_KEY }}
+          permission-contents: read
+          permission-pull-requests: write
+          skip-token-revoke: false
+
+      - name: Create or update automation pull request
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+          BRANCH: automation/registry-sync
+          HEAD_SHA: ${{ needs.jobB.outputs.head_sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          title="chore(registry): automated registry sync"
+          body="$(printf '%s\n' \
+            "Automated registry sync from the trusted Registry Sync workflow run." \
+            "" \
+            "- Run: ${RUN_URL}" \
+            "- Branch: ${BRANCH}" \
+            "- Head commit: ${HEAD_SHA}" \
+            "- Artifact: registry-sync-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            "- Verification: Job B verified the SHA256 manifest before pushing." \
+            "" \
+            "This PR is created or updated by the repository GitHub App. It never auto-merges; review and merge manually after required checks pass.")"
+          if [ -z "${APP_SLUG:-}" ]; then
+            echo "::error::Missing App slug from the token step"
+            exit 1
+          fi
+          actor="${APP_SLUG}[bot]"
+          prs="$(gh pr list --repo "$repo" --head "$BRANCH" --base main --state open --json number,headRefOid,author,url --jq '.[] | [.number, .headRefOid, .author.login, .url] | @tsv')"
+          count="$(printf '%s\n' "$prs" | sed '/^$/d' | wc -l | tr -d ' ')"
+          if [ "$count" -gt 1 ]; then
+            echo "::error::Multiple open PRs found for ${BRANCH}; refusing to modify"
+            exit 1
+          fi
+          if [ "$count" -eq 1 ]; then
+            number="$(printf '%s\n' "$prs" | awk '{print $1}')"
+            pr_head="$(printf '%s\n' "$prs" | awk '{print $2}')"
+            pr_author="$(printf '%s\n' "$prs" | awk '{print $3}')"
+            pr_url="$(printf '%s\n' "$prs" | awk '{print $4}')"
+            if [ "$pr_author" != "$actor" ]; then
+              echo "::error::Open PR #${number} is owned by ${pr_author}, not ${actor}; refusing to update"
+              exit 1
+            fi
+            if [ "$pr_head" != "$HEAD_SHA" ]; then
+              echo "::error::Open PR head ${pr_head} does not match Job B head ${HEAD_SHA}"
+              exit 1
+            fi
+            gh pr edit "$number" --repo "$repo" --title "$title" --body "$body" >/dev/null
+            echo "Updated PR #${number}: ${pr_url}"
+          else
+            pr_url="$(gh pr create --repo "$repo" --base main --head "$BRANCH" --title "$title" --body "$body" | tail -n 1 | tr -d '\r')"
+            number="${pr_url##*/}"
+            fields="$(gh pr view "$number" --repo "$repo" --json number,headRefOid,author,url --jq '[.number, .headRefOid, .author.login, .url] | @tsv')"
+            IFS=$'\t' read -r number pr_head pr_author pr_url <<< "$fields"
+            if [ "$pr_author" != "$actor" ]; then
+              echo "::error::Created PR #${number} author ${pr_author} does not match expected ${actor}"
+              exit 1
+            fi
+            if [ "$pr_head" != "$HEAD_SHA" ]; then
+              echo "::error::Created PR head ${pr_head} does not match Job B head ${HEAD_SHA}"
+              exit 1
+            fi
+            echo "Created PR #${number}: ${pr_url}"
+          fi
+          echo "- PR: ${pr_url}" >> "$GITHUB_STEP_SUMMARY"
