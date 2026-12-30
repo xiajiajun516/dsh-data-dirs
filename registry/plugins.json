@@ -506,7 +506,7 @@
         "manifestBytes": 9807,
         "latestTag": "v0.7.3",
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2026-12-30T15:20:24.609Z",
+        "verifiedAt": "2026-12-30T15:37:26.095Z",
         "trackingUrl": null
       },
       "lastVerified": {
@@ -516,7 +516,7 @@
         "protocolVersion": 2,
         "areaCount": 2,
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2026-12-30T15:20:24.609Z"
+        "verifiedAt": "2026-12-30T15:37:26.095Z"
       }
     }
   ]

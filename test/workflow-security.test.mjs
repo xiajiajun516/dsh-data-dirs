@@ -421,13 +421,22 @@ describe('workflow security (registry-sync.yml, full Job A/B/C)', () => {
     }
   });
 
-  it('keeps Job A read-only with no Environment or Secret references', () => {
+  it('keeps Job A read-only with no Environment and only the optional search-token secret', () => {
     assert.ok(jobA, 'Job A must exist');
     assert.doesNotMatch(jobAText, /^\s+environment:/m, 'Job A must not reference an Environment');
-    assert.doesNotMatch(jobAText, /\bsecrets\s*(?:\.|\[)/, 'Job A must not reference secrets');
+    assert.deepEqual(
+      secretRefs(jobAText),
+      ['REGISTRY_SYNC_SEARCH_TOKEN'],
+      'Job A may read only the optional low-privilege search token',
+    );
+    assert.equal(
+      [...jobAText.matchAll(/secrets\.REGISTRY_SYNC_SEARCH_TOKEN/g)].length,
+      1,
+      'the optional search token must be referenced exactly once in Job A',
+    );
     assert.deepEqual(parsePermissions(job, 4), { contents: 'read' });
     assert.doesNotMatch(jobAText, /:\s*write\s*$/m, 'Job A must not grant write permissions');
-    assert.doesNotMatch(jobAText, /\bREGISTRY_SYNC_[A-Z_]+\b/);
+    assert.doesNotMatch(jobAText, /\bREGISTRY_SYNC_(?:DEPLOY_KEY|APP_[A-Z_]+)\b/);
     assert.doesNotMatch(jobAText, /\bcreate-github-app-token\b/);
     assert.doesNotMatch(jobAText, /\bdeploy[_ -]?key\b/i);
     assert.doesNotMatch(jobAText, /\bgit\s+push\b/);
@@ -441,11 +450,19 @@ describe('workflow security (registry-sync.yml, full Job A/B/C)', () => {
     );
     const syncStep = jobSteps(job).find((step) => /npm run registry:sync/.test(step.lines.join('\n')));
     assert.ok(syncStep, 'Job A must run npm run registry:sync');
+    const syncText = syncStep.lines.join('\n');
     assert.match(
-      syncStep.lines.join('\n'),
+      syncText,
       /^\s+GITHUB_TOKEN:\s*\$\{\{\s*github\.token\s*\}\}\s*$/m,
       'the read-only GITHUB_TOKEN must be passed to the sync step only',
     );
+    assert.match(
+      syncText,
+      /^\s+REGISTRY_SYNC_SEARCH_TOKEN:\s*\$\{\{\s*secrets\.REGISTRY_SYNC_SEARCH_TOKEN\s*\}\}\s*$/m,
+      'the optional search token must be passed to the sync step only',
+    );
+    const tokenSteps = jobSteps(job).filter((step) => stepEnvVars(step).has('REGISTRY_SYNC_SEARCH_TOKEN'));
+    assert.equal(tokenSteps.length, 1, 'the search token must be scoped to exactly one Job A step');
   });
 
   it('bounds runtime with concurrency and timeout, and keeps cache optional', () => {
@@ -471,6 +488,12 @@ describe('workflow security (registry-sync.yml, full Job A/B/C)', () => {
     assert.match(syncText, /\$RUNNER_TEMP\/registry-sync-state\.json/);
     assert.match(syncText, /--discover-search/);
     assert.match(syncText, /inputs\.discover_search/);
+    assert.match(
+      syncText,
+      /^\s+DISCOVER_SEARCH:\s*\$\{\{\s*github\.event_name == 'schedule' \|\| inputs\.discover_search\s*\}\}\s*$/m,
+      'scheduled runs must enable discovery search while manual dispatch remains opt-in',
+    );
+    assert.match(syncText, /^\s+CATALOG_SCAN_LIMIT:\s*['"]1000['"]\s*$/m, 'catalog scan budget must be bounded and explicit');
   });
 
   it('validates changed paths against the fixed whitelist and outputs has_changes', () => {
@@ -641,17 +664,16 @@ describe('workflow security (registry-sync.yml, Job B/C and full matrix)', () =>
 
   it('scopes Deploy Key to Job B and App credentials to Job C with no cross-use', () => {
     assert.ok(jobA && jobB && jobC);
-    assert.deepEqual(secretRefs(jobAText), []);
+    assert.deepEqual(secretRefs(jobAText), ['REGISTRY_SYNC_SEARCH_TOKEN']);
     assert.deepEqual(secretRefs(jobBText), ['REGISTRY_SYNC_DEPLOY_KEY']);
     assert.deepEqual(secretRefs(jobCText).sort(), [
       'REGISTRY_SYNC_APP_CLIENT_ID',
       'REGISTRY_SYNC_APP_PRIVATE_KEY',
     ]);
-    assert.doesNotMatch(jobAText, /REGISTRY_SYNC_/);
-    assert.doesNotMatch(jobAText, /\bsecrets\s*(?:\.|\[)/);
+    assert.doesNotMatch(jobAText, /\bREGISTRY_SYNC_(?:DEPLOY_KEY|APP_[A-Z_]+)\b/);
+    assert.doesNotMatch(jobAText, /create-github-app-token/);
     assert.doesNotMatch(jobBText, /REGISTRY_SYNC_APP_/);
     assert.doesNotMatch(jobCText, /REGISTRY_SYNC_DEPLOY_KEY/);
-    assert.doesNotMatch(jobAText, /create-github-app-token/);
     assert.doesNotMatch(jobBText, /create-github-app-token/);
     const deploySecretSteps = jobSteps(jobB).filter((step) => stepEnvVars(step).has('REGISTRY_SYNC_DEPLOY_KEY'));
     assert.equal(deploySecretSteps.length, 1, 'the Deploy Key secret must be passed to exactly one Job B step');
