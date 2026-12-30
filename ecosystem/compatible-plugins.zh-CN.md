@@ -6,13 +6,14 @@
 
 > **静态校验边界声明**：`verified` 仅代表插件默认分支 `package.json` 通过了 JSON Schema 与第二层静态语义校验，**不代表**已通过真实端到端备份、恢复或运行时安全测试（`endToEndTested: false`）。
 
-## 1. 已通过静态验证（11）
+## 1. 已通过静态验证（12）
 
 | 插件包名 | 仓库 | Manifest 路径 | 协议版本 | 区域数 | 最新 Tag | Commit | 验证日期 |
 |---|---|---|---|---:|---|---|---|
 | `@ash-qw/dsh-theme-prts` | [`ash-qw/dsh-theme-prts`](https://github.com/ash-qw/dsh-theme-prts) | `package.json` | `v2` | 3 | `v5.5.4` | [`1acda108`](https://github.com/ash-qw/dsh-theme-prts/blob/1acda108d169f94bc6abfd97a4b56c3c040c1c82/package.json) | 2026-12-30 |
 | `@dickpy/dsh-imagegen` | [`dickpy/dsh-imagegen`](https://github.com/dickpy/dsh-imagegen) | `package.json` | `v2` | 10 | `v1.27.4` | [`136c9fdd`](https://github.com/dickpy/dsh-imagegen/blob/136c9fdd9219b5e03fd8778778f7eb9cdf522c94/package.json) | 2026-12-29 |
 | `dsh-plugin-wallpaper-engine` | [`elysia395/dsh-wallpaper-engine`](https://github.com/elysia395/dsh-wallpaper-engine) | `package.json` | `v1` | 11 | `v1.5.6` | [`d3a078bb`](https://github.com/elysia395/dsh-wallpaper-engine/blob/d3a078bb7eaf515af42d6e8dc5a47f2e0b0748b4/package.json) | 2026-12-30 |
+| `@escapekarma49/dsh-memory-evolve` | [`EscapeKarma/dsh-memory-evolve`](https://github.com/EscapeKarma/dsh-memory-evolve) | `package.json` | `v3` | 1 | `v26092802` | [`eed50b3a`](https://github.com/EscapeKarma/dsh-memory-evolve/blob/eed50b3a8ac67492a04a149c0bfb6f3442483269/package.json) | 2026-12-30 |
 | `@mengbot/mem` | [`EternalNight996/memory-eternal`](https://github.com/EternalNight996/memory-eternal) | `package.json` | `v3` | 7 | `v0.62.2` | [`4db1a13b`](https://github.com/EternalNight996/memory-eternal/blob/4db1a13b0f092aeaacd2dddfdea4c2202c7e8979/package.json) | 2026-12-30 |
 | `@iasiv5/dsh-skins` | [`iasiv5/dsh-skins`](https://github.com/iasiv5/dsh-skins) | `package.json` | `v2` | 2 | `v1.5.39` | [`95d41f2c`](https://github.com/iasiv5/dsh-skins/blob/95d41f2c74d0321f6072e8cbeac7cc848e1f3634/package.json) | 2026-12-30 |
 | `dsh-warp-prism` | [`kamasylvia/dsh-warp-prism`](https://github.com/kamasylvia/dsh-warp-prism) | `package.json` | `v1` | 1 | `v0.11.5` | [`cfc8b98c`](https://github.com/kamasylvia/dsh-warp-prism/blob/cfc8b98cf90913a49c1847c864c5441f21c82599/package.json) | 2026-12-30 |
