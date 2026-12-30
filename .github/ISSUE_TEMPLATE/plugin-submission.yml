@@ -1,0 +1,80 @@
+name: Plugin submission
+description: Suggest a DSH plugin for the static-verified compatibility registry
+title: "[Plugin] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form to suggest a plugin that declares `dsh.dataDirs` in the
+        `dsh` object of its `package.json`. Responses in English or 简体中文 are welcome.
+
+        Listing means **static validation only**. It does not certify end-to-end
+        backup, restore, or runtime safety, and declaring a directory never grants
+        write access or triggers backups/uploads. Issues are not executed
+        automatically; a maintainer reviews submissions manually.
+
+  - type: input
+    id: repository
+    attributes:
+      label: Repository
+      description: Public GitHub repository URL or owner/repo.
+      placeholder: owner/repo
+    validations:
+      required: true
+
+  - type: input
+    id: package
+    attributes:
+      label: Package
+      description: npm package name, if the plugin is published to npm.
+      placeholder: dsh-my-plugin
+    validations:
+      required: false
+
+  - type: input
+    id: manifest-path
+    attributes:
+      label: Manifest path
+      description: Path to the package.json that contains the dsh.dataDirs declaration.
+      placeholder: package.json
+      value: package.json
+    validations:
+      required: true
+
+  - type: dropdown
+    id: protocol-version
+    attributes:
+      label: Protocol (dataDirsVersion)
+      description: Wire version declared by the plugin; dsh.dataDirsVersion omitted defaults to 1.
+      options:
+        - "1"
+        - "2"
+        - "3"
+        - "omitted (defaults to 1)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Links to the merged PR or commit, the release tag or npm version, and the verification date.
+      placeholder: |
+        - Merge PR / commit: https://github.com/owner/repo/pull/...
+        - Release tag / npm version: v1.0.0
+        - Verified at: YYYY-MM-DD
+      render: markdown
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Confirmations
+      options:
+        - label: I ran `npx dsh-data-dirs validate` and the plugin's dsh block passes.
+          required: true
+        - label: The declaration and evidence contain no secrets, credentials, or personal data.
+          required: true
+        - label: I understand listing means static validation only, not end-to-end backup, restore, or runtime safety.
+          required: true
