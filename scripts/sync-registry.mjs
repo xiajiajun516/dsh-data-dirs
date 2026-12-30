@@ -31,6 +31,17 @@ export const MAX_JSON_NESTING_DEPTH = 64;
 export const MAX_CONSECUTIVE_FAILURES = 3;
 export const MAX_STORED_ERRORS = 20;
 export const MAX_CODE_SEARCH_PAGES = 5;
+export const MAX_CATALOG_SCAN_PER_RUN = 1000;
+export const MAX_CATALOG_SCAN_LIMIT = 2000;
+export const RAW_MANIFEST_CONCURRENCY = 6;
+
+const PARSE_LEVEL_MANIFEST_ERROR_CODES = new Set([
+  'manifest-too-large',
+  'invalid-manifest-control-char',
+  'duplicate-json-key',
+  'json-too-deep',
+  'parse-failed',
+]);
 
 const REPO_SLUG_RE = /^(?!\.{1,2}\/)(?!.*\/\.{1,2}$)[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const MANIFEST_PATH_RE =
@@ -143,6 +154,7 @@ export function parseAwesomeCatalogEntry(entry) {
     source: 'awesome-dsh-plugin',
     upstreamCategory: sanitizeDisplayText(entry.category, 40),
     summary: sanitizeSummary(entry.description),
+    added: typeof entry.added === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(entry.added) ? entry.added : null,
   };
 }
 
@@ -988,6 +1000,113 @@ export async function fetchGitHubPluginData({
   return { kind: 'evaluated', event: evalResult.event, repoMeta, evalResult };
 }
 
+function parseCatalogScanLimit(raw) {
+  if (raw === undefined || raw === null || String(raw).trim() === '') return MAX_CATALOG_SCAN_PER_RUN;
+  const value = Number(String(raw).trim());
+  if (!Number.isInteger(value) || value < 0) return MAX_CATALOG_SCAN_PER_RUN;
+  return Math.min(value, MAX_CATALOG_SCAN_LIMIT);
+}
+
+/**
+ * True when a manifest declares `dsh.dataDirs` (valid E2, or E3 with a declaration-level error).
+ * Parse-level failures (unreadable JSON, duplicate keys, oversize) are not declarations.
+ */
+export function manifestDeclaresDataDirs(evalResult) {
+  if (!evalResult) return false;
+  if (evalResult.event === 'E2') return true;
+  if (evalResult.event !== 'E3') return false;
+  const errors = Array.isArray(evalResult.errors) ? evalResult.errors : [];
+  return errors.length > 0 && !errors.some((e) => PARSE_LEVEL_MANIFEST_ERROR_CODES.has(e?.code));
+}
+
+async function runWithConcurrency(items, concurrency, worker) {
+  const results = new Array(items.length);
+  let nextIndex = 0;
+  const size = Math.max(1, Math.min(Number.isInteger(concurrency) && concurrency > 0 ? concurrency : 1, items.length || 1));
+  const runners = Array.from({ length: Math.min(size, items.length) }, async () => {
+    for (;;) {
+      const current = nextIndex;
+      nextIndex += 1;
+      if (current >= items.length) break;
+      results[current] = await worker(items[current], current);
+    }
+  });
+  await Promise.all(runners);
+  return results;
+}
+
+/**
+ * Bounded incremental sweep of upstream catalog entries. Newest `added` entries are scanned first.
+ * Only manifests that declare `dsh.dataDirs` become candidates; undeclared entries are marked
+ * scanned in the ephemeral state so the registry does not grow with non-declaring repositories.
+ */
+export async function scanCatalogCandidates({
+  catalogEntries = [],
+  scannedIds = [],
+  skipIds = [],
+  ignoreRepos = [],
+  limit = MAX_CATALOG_SCAN_PER_RUN,
+  validatorVersion,
+  fetchImpl = fetch,
+  sleepImpl = defaultSleep,
+  concurrency = RAW_MANIFEST_CONCURRENCY,
+} = {}) {
+  const scanned = new Set(Array.isArray(scannedIds) ? scannedIds : []);
+  const skip = new Set(Array.isArray(skipIds) ? skipIds : []);
+  const ignored = new Set((ignoreRepos ?? []).map((repo) => String(repo).toLowerCase()));
+  const pending = catalogEntries
+    .filter(
+      (entry) =>
+        entry &&
+        typeof entry.id === 'string' &&
+        !scanned.has(entry.id) &&
+        !skip.has(entry.id) &&
+        !ignored.has(String(entry.repo).toLowerCase()),
+    )
+    .sort((a, b) => {
+      const addedA = typeof a.added === 'string' ? a.added : '';
+      const addedB = typeof b.added === 'string' ? b.added : '';
+      if (addedA !== addedB) return addedA < addedB ? 1 : -1;
+      return a.id.localeCompare(b.id);
+    });
+  const budget = Number.isInteger(limit) && limit > 0 ? limit : 0;
+  const batch = pending.slice(0, budget);
+  const warningCounts = new Map();
+  const outcomes = await runWithConcurrency(batch, concurrency, async (entry) => {
+    const url = `https://raw.githubusercontent.com/${entry.repo}/HEAD/${encodePathSegments(entry.manifestPath)}`;
+    const res = await fetchBufferWithLimit(url, {
+      fetchImpl,
+      maxBytes: MAX_MANIFEST_BYTES,
+      timeoutMs: 10_000,
+      sleepImpl,
+    });
+    if (!res.ok) {
+      const code = res.errorCode ?? `http-${res.status}`;
+      const definitive = res.status === 404 || res.status === 410 || code === 'response-too-large';
+      return { entry, scanned: definitive, candidate: null, warning: definitive ? null : code };
+    }
+    const evalResult = evaluateRawManifestBuffer(res.buffer, { validatorVersion });
+    const declares = manifestDeclaresDataDirs(evalResult);
+    return { entry, scanned: true, candidate: declares ? entry : null, warning: null };
+  });
+  const candidates = [];
+  const newlyScanned = [];
+  for (const outcome of outcomes) {
+    if (outcome.scanned) newlyScanned.push(outcome.entry.id);
+    if (outcome.candidate) candidates.push(outcome.candidate);
+    if (outcome.warning) {
+      warningCounts.set(outcome.warning, (warningCounts.get(outcome.warning) ?? 0) + 1);
+    }
+  }
+  return {
+    candidates,
+    scannedIds: newlyScanned,
+    warnings: [...warningCounts.entries()].map(([code, count]) => `catalog-scan-${code} (${count})`),
+    checked: batch.length,
+    remaining: pending.length - batch.length,
+  };
+}
+
 /**
  * Best-effort GitHub Code Search discovery feeder (requires token; skips gracefully on failure/rate limit).
  */
@@ -1082,6 +1201,8 @@ export async function runSync({
   fetchImpl = fetch,
   now = () => new Date().toISOString(),
   token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '',
+  searchToken = process.env.REGISTRY_SYNC_SEARCH_TOKEN || '',
+  catalogScanLimit = parseCatalogScanLimit(process.env.CATALOG_SCAN_LIMIT),
 } = {}) {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const validatorVersion = pkg.version;
@@ -1091,7 +1212,7 @@ export async function runSync({
     : { schemaVersion: 1, validatorVersion, upstreamCatalogs: {}, plugins: [] };
   const state = fs.existsSync(statePath)
     ? JSON.parse(fs.readFileSync(statePath, 'utf8'))
-    : { feeds: {}, failures: {} };
+    : { feeds: {}, failures: {}, catalogScan: { scannedIds: [] } };
 
   const nextUpstreamCatalogs = { ...(prevPlugins.upstreamCatalogs ?? {}) };
   const nextFeedState = { ...(state.feeds ?? {}) };
@@ -1120,7 +1241,8 @@ export async function runSync({
 
   let searchCandidates = [];
   if (discoverSearch) {
-    const searchRes = await searchGitHubCandidates({ token, fetchImpl });
+    const effectiveSearchToken = searchToken || token;
+    const searchRes = await searchGitHubCandidates({ token: effectiveSearchToken, fetchImpl });
     if (searchRes.warning) warnings.push(searchRes.warning);
     // Intersect Code Search hits with upstream catalog to avoid false positives.
     searchCandidates = searchRes.candidates.filter((c) => catalogEntriesById.has(c.id));
@@ -1136,8 +1258,49 @@ export async function runSync({
     };
   });
 
+  const prevPluginCandidates = (prevPlugins.plugins ?? []).map((p) => ({
+    id: p.id,
+    repo: p.repo,
+    manifestPath: p.evidence?.manifestPath ?? 'package.json',
+    source: p.source ?? 'seed',
+    trackingUrl: p.evidence?.trackingUrl ?? null,
+    upstreamCategory: p.upstreamCategory ?? null,
+    summary: p.summary ?? null,
+  }));
+  const prevIds = new Set(prevPluginCandidates.map((p) => p.id));
+  const seedIds = new Set(enrichedSeedEntries.map((p) => canonicalPluginId(p.repo, p.manifestPath)));
+  const searchIds = new Set(searchCandidates.map((p) => p.id));
+  const prevScannedIds = Array.isArray(state.catalogScan?.scannedIds) ? state.catalogScan.scannedIds : [];
+  let catalogScan = { candidates: [], scannedIds: [], warnings: [], checked: 0, declared: 0, remaining: 0 };
+  if (catalogScanLimit > 0) {
+    const scanRes = await scanCatalogCandidates({
+      catalogEntries: [...catalogEntriesById.values()],
+      scannedIds: prevScannedIds,
+      skipIds: [...prevIds, ...seedIds, ...searchIds],
+      ignoreRepos: sources.ignoreRepos ?? [],
+      limit: catalogScanLimit,
+      validatorVersion,
+      fetchImpl,
+    });
+    catalogScan = {
+      candidates: scanRes.candidates,
+      scannedIds: scanRes.scannedIds,
+      warnings: scanRes.warnings,
+      checked: scanRes.checked,
+      declared: scanRes.candidates.length,
+      remaining: scanRes.remaining,
+    };
+    warnings.push(...catalogScan.warnings);
+  }
+  const scannedIdSet = new Set([...prevScannedIds, ...catalogScan.scannedIds]);
+  const catalogIdSet = new Set(catalogEntriesById.keys());
+  const nextCatalogScannedIds =
+    catalogIdSet.size > 0
+      ? [...scannedIdSet].filter((id) => catalogIdSet.has(id) || prevIds.has(id)).sort()
+      : [...scannedIdSet].sort();
+
   const candidates = mergeDiscoverySources(
-    [enrichedSeedEntries, searchCandidates],
+    [prevPluginCandidates, enrichedSeedEntries, searchCandidates, catalogScan.candidates],
     sources.ignoreRepos ?? [],
   );
 
@@ -1222,9 +1385,22 @@ export async function runSync({
   await validateAgainstPluginsSchema(nextDoc, pluginsSchemaPath);
 
   const wrotePlugins = writeFileAtomically(pluginsPath, serialized);
-  writeFileAtomically(statePath, `${JSON.stringify({ feeds: nextFeedState, failures: nextFailures }, null, 2)}\n`);
+  writeFileAtomically(
+    statePath,
+    `${JSON.stringify(
+      { feeds: nextFeedState, failures: nextFailures, catalogScan: { scannedIds: nextCatalogScannedIds } },
+      null,
+      2,
+    )}\n`,
+  );
 
-  return { wrotePlugins, count: nextRecords.length, warnings, pluginsDoc: nextDoc };
+  return {
+    wrotePlugins,
+    count: nextRecords.length,
+    warnings,
+    pluginsDoc: nextDoc,
+    catalogScan: { checked: catalogScan.checked, declared: catalogScan.declared, remaining: catalogScan.remaining },
+  };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -1237,4 +1413,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     process.stderr.write(`WARN: ${w}\n`);
   }
   process.stdout.write(`OK: synced ${res.count} plugin(s) (updated=${res.wrotePlugins})\n`);
+  process.stdout.write(
+    `Catalog scan: checked=${res.catalogScan.checked} declared=${res.catalogScan.declared} remaining=${res.catalogScan.remaining}\n`,
+  );
 }
