@@ -58,6 +58,10 @@ npx dsh-data-dirs validate
 
 ## 兼容插件生态
 
+下面的名单由 `Registry Sync` 工作流从 [`registry/plugins.json`](./registry/plugins.json) 渲染生成。要让你的插件进入名单，请填写 [插件提交](https://github.com/xiajiajun516/dsh-data-dirs/issues/new?template=plugin-submission.yml) 表单；请勿手动修改生成文件。
+
+列出仅代表**静态校验**：只确认 `package.json` 符合协议语法与静态规则，**不代表**已完成端到端备份、恢复或运行时安全测试。
+
 <!-- REGISTRY:START -->
 > 静态校验仅确认 `package.json` 语法与静态协议规则合规，**不代表**已完成端到端备份、恢复或运行时安全测试。
 
@@ -75,6 +79,13 @@ npx dsh-data-dirs validate
 共 **8** 个静态已验证插件；完整名单与验证证据见 [`ecosystem/compatible-plugins.zh-CN.md`](./ecosystem/compatible-plugins.zh-CN.md)。
 <!-- REGISTRY:END -->
 
+### 插件名单如何维护
+
+- `Registry Sync` 工作流每周（UTC `17 3 * * 1`）及手动 `workflow_dispatch` 触发：同步 [`registry/sources.json`](./registry/sources.json) 配置的上游目录与种子条目，重新渲染双语兼容名单并运行完整测试套件。
+- 有数据变化时，工作流推送固定分支 `automation/registry-sync`，由 GitHub App `dsh-data-dirs-registry-sync` 创建或更新唯一的 Pull Request。它从不自动合并、不强推 `main`，也不直接写入 `main`。
+- 必需的 `validate` CI 检查通过后，由维护者**人工合并** Pull Request。不强制独立审批（required approvals = 0）；合并始终是人的决定。
+- 请勿手改生成文件：[`registry/plugins.json`](./registry/plugins.json)、[`ecosystem/compatible-plugins.md`](./ecosystem/compatible-plugins.md)、[`ecosystem/compatible-plugins.zh-CN.md`](./ecosystem/compatible-plugins.zh-CN.md)，以及 [`README.md`](./README.md) / [`README.zh-CN.md`](./README.zh-CN.md) 中的 `REGISTRY` 区块。
+
 ## 文档导航
 
 | 文档 | 面向读者与用途 |
@@ -85,6 +96,7 @@ npx dsh-data-dirs validate
 | [安全模型](./docs/security.zh-CN.md) | 威胁模型、禁区规则、链接拒绝与 TOCTOU 边界 |
 | [兼容性与版本政策](./docs/compatibility.zh-CN.md) | 三轨解耦版本、未知字段策略与 Strict 模式契约 |
 | [常见问题（FAQ）](./docs/faq.zh-CN.md) | 插件作者与工具实现者的高频疑问 |
+| [贡献指南](./CONTRIBUTING.md) 与 [治理](./GOVERNANCE.md) | 社区入口、Registry 自动化流程与维护流程 |
 | [示例](./examples/README.md) 与 [一致性测试套件](./conformance/README.md) | 经校验的 `v1`/`v2`/`v3` 样例与语言无关测试向量 |
 
 ## 相关项目
@@ -93,8 +105,9 @@ npx dsh-data-dirs validate
 
 ## 参与贡献与许可证
 
-- **接入并登记插件**：通过 `npx dsh-data-dirs validate` 校验后，按 [`CONTRIBUTING.md`](./CONTRIBUTING.md) 提交 PR。
-- **补充测试向量或勘误**：提 PR 前在本地运行 `npm ci && npm test`。
+- **接入并登记插件**：通过 `npx dsh-data-dirs validate` 校验后，填写 [插件提交](https://github.com/xiajiajun516/dsh-data-dirs/issues/new?template=plugin-submission.yml) 表单；`Registry Sync` 会创建或更新由机器人维护的 Pull Request，`validate` 通过后由维护者人工合并。请勿手动修改生成的名单文件。
+- **补充测试向量、勘误或文档**：先在本地运行 `npm ci && npm test`，再按 [`CONTRIBUTING.md`](./CONTRIBUTING.md) 与 [PR 模板](./.github/PULL_REQUEST_TEMPLATE.md) 提交 PR。
 - **提议协议变更**：按 [`GOVERNANCE.md`](./GOVERNANCE.md) 提交标题为 `[RFC] <标题>` 的 GitHub Issue。
+- **合并规则**：所有改动都通过 Pull Request 进入，必须通过必需的 `validate` 检查并由维护者人工合并；没有自动合并，也不强制独立审批（required approvals = 0）。
 
 [MIT](./LICENSE) © 2026 xiajiajun516
