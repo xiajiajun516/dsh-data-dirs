@@ -747,7 +747,7 @@ describe('Sync Engine: upstream catalog, network error matrix & offline runSync'
       sleepImpl: noSleep,
       concurrency: 2,
     });
-    assert.equal(MAX_CATALOG_SCAN_PER_RUN, 1000);
+    assert.equal(MAX_CATALOG_SCAN_PER_RUN, 5000);
     assert.equal(res.checked, 3);
     assert.equal(res.remaining, 2);
     assert.deepEqual(res.candidates.map((c) => c.id), ['o/decl']);
@@ -963,18 +963,52 @@ describe('Sync Engine: upstream catalog, network error matrix & offline runSync'
       plugins: [],
     }));
     const seenAuth = [];
+    const seenUrls = [];
     const mockFetch = async (u, opts) => {
       if (u.startsWith('https://api.github.com/search/code')) {
         seenAuth.push(opts?.headers?.Authorization ?? '');
+        seenUrls.push(u);
         return makeResponse({ total_count: 0, items: [] });
       }
       throw new Error(`unexpected fetch: ${u}`);
     };
     await runSync({ sourcesPath, pluginsPath, pluginsSchemaPath, statePath, discoverSearch: true, token: 'gh-token', searchToken: 'search-pat', fetchImpl: mockFetch, now: () => NOW_ISO, catalogScanLimit: 0 });
     await runSync({ sourcesPath, pluginsPath, pluginsSchemaPath, statePath, discoverSearch: true, token: 'gh-token', searchToken: '', fetchImpl: mockFetch, now: () => NOW_ISO, catalogScanLimit: 0 });
-    assert.equal(seenAuth.length, 4);
-    assert.ok(seenAuth.slice(0, 2).every((value) => value === 'Bearer search-pat'));
-    assert.ok(seenAuth.slice(2).every((value) => value === 'Bearer gh-token'));
+    assert.equal(seenAuth.length, 8);
+    assert.ok(seenAuth.slice(0, 4).every((value) => value === 'Bearer search-pat'));
+    assert.ok(seenAuth.slice(4).every((value) => value === 'Bearer gh-token'));
+    const decoded = seenUrls.map((u) => decodeURIComponent(u));
+    assert.equal(decoded.length, 8);
+    assert.ok(decoded.some((u) => u.includes('"dataDirs" filename:package.json') && !u.includes('fork:only')));
+    assert.ok(decoded.some((u) => u.includes('"dataDirsVersion" filename:package.json') && !u.includes('fork:only')));
+    assert.ok(decoded.some((u) => u.includes('"dataDirs" filename:package.json fork:only')));
+    assert.ok(decoded.some((u) => u.includes('"dataDirsVersion" filename:package.json fork:only')));
+  });
+
+  it('stops the catalog sweep early on rate-limit responses without marking entries scanned', async () => {
+    const noSleep = async () => {};
+    const entry = (id) => ({ id, repo: id, manifestPath: 'package.json', source: 'awesome-dsh-plugin', added: '2026-12-29' });
+    const calls = [];
+    const fetchImpl = async (u) => {
+      calls.push(u);
+      return makeResponse('rate limited', { status: 429, headers: { 'retry-after': '0' } });
+    };
+    const res = await scanCatalogCandidates({
+      catalogEntries: [entry('o/a'), entry('o/b'), entry('o/c')],
+      scannedIds: [],
+      limit: 10,
+      validatorVersion: '1.2.0',
+      fetchImpl,
+      sleepImpl: noSleep,
+      concurrency: 1,
+    });
+    assert.equal(res.checked, 1);
+    assert.equal(res.remaining, 2);
+    assert.deepEqual(res.scannedIds, []);
+    assert.deepEqual(res.candidates, []);
+    assert.ok(res.warnings.some((w) => w.includes('catalog-scan-http-429')));
+    assert.ok(res.warnings.includes('catalog-scan-stopped-early'));
+    assert.ok(calls.every((u) => u.includes('/o/a/')), 'entries after the rate limit must not be fetched');
   });
 });
 

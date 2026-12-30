@@ -31,9 +31,10 @@ export const MAX_JSON_NESTING_DEPTH = 64;
 export const MAX_CONSECUTIVE_FAILURES = 3;
 export const MAX_STORED_ERRORS = 20;
 export const MAX_CODE_SEARCH_PAGES = 5;
-export const MAX_CATALOG_SCAN_PER_RUN = 1000;
-export const MAX_CATALOG_SCAN_LIMIT = 2000;
+export const MAX_CATALOG_SCAN_PER_RUN = 5000;
+export const MAX_CATALOG_SCAN_LIMIT = 10000;
 export const RAW_MANIFEST_CONCURRENCY = 6;
+export const MAX_CATALOG_SCAN_TRANSIENT_FAILURES = 25;
 
 const PARSE_LEVEL_MANIFEST_ERROR_CODES = new Set([
   'manifest-too-large',
@@ -1057,6 +1058,7 @@ export async function scanCatalogCandidates({
   fetchImpl = fetch,
   sleepImpl = defaultSleep,
   concurrency = RAW_MANIFEST_CONCURRENCY,
+  maxTransientFailures = MAX_CATALOG_SCAN_TRANSIENT_FAILURES,
 } = {}) {
   const scanned = new Set(Array.isArray(scannedIds) ? scannedIds : []);
   const skip = new Set(Array.isArray(skipIds) ? skipIds : []);
@@ -1079,7 +1081,9 @@ export async function scanCatalogCandidates({
   const budget = Number.isInteger(limit) && limit > 0 ? limit : 0;
   const batch = pending.slice(0, budget);
   const warningCounts = new Map();
+  const guard = { aborted: false, transientFailures: 0 };
   const outcomes = await runWithConcurrency(batch, concurrency, async (entry) => {
+    if (guard.aborted) return { entry, scanned: false, candidate: null, warning: null, skipped: true };
     const url = `https://raw.githubusercontent.com/${entry.repo}/HEAD/${encodePathSegments(entry.manifestPath)}`;
     const res = await fetchBufferWithLimit(url, {
       fetchImpl,
@@ -1090,27 +1094,42 @@ export async function scanCatalogCandidates({
     if (!res.ok) {
       const code = res.errorCode ?? `http-${res.status}`;
       const definitive = res.status === 404 || res.status === 410 || code === 'response-too-large';
-      return { entry, scanned: definitive, candidate: null, warning: definitive ? null : code };
+      if (!definitive) {
+        guard.transientFailures += 1;
+        if (
+          code === 'http-429' ||
+          code === 'http-403' ||
+          guard.transientFailures >= maxTransientFailures
+        ) {
+          guard.aborted = true;
+        }
+      }
+      return { entry, scanned: definitive, candidate: null, warning: definitive ? null : code, skipped: false };
     }
     const evalResult = evaluateRawManifestBuffer(res.buffer, { validatorVersion });
     const declares = manifestDeclaresDataDirs(evalResult);
-    return { entry, scanned: true, candidate: declares ? entry : null, warning: null };
+    return { entry, scanned: true, candidate: declares ? entry : null, warning: null, skipped: false };
   });
   const candidates = [];
   const newlyScanned = [];
+  let checked = 0;
   for (const outcome of outcomes) {
+    if (outcome.skipped) continue;
+    checked += 1;
     if (outcome.scanned) newlyScanned.push(outcome.entry.id);
     if (outcome.candidate) candidates.push(outcome.candidate);
     if (outcome.warning) {
       warningCounts.set(outcome.warning, (warningCounts.get(outcome.warning) ?? 0) + 1);
     }
   }
+  const warnings = [...warningCounts.entries()].map(([code, count]) => `catalog-scan-${code} (${count})`);
+  if (guard.aborted) warnings.push('catalog-scan-stopped-early');
   return {
     candidates,
     scannedIds: newlyScanned,
-    warnings: [...warningCounts.entries()].map(([code, count]) => `catalog-scan-${code} (${count})`),
-    checked: batch.length,
-    remaining: pending.length - batch.length,
+    warnings,
+    checked,
+    remaining: pending.length - checked,
   };
 }
 
@@ -1131,7 +1150,12 @@ export async function searchGitHubCandidates({
     Authorization: `Bearer ${token}`,
     'User-Agent': 'dsh-data-dirs-registry-sync',
   };
-  const queries = ['"dataDirs" filename:package.json', '"dataDirsVersion" filename:package.json'];
+  const queries = [
+    '"dataDirs" filename:package.json',
+    '"dataDirsVersion" filename:package.json',
+    '"dataDirs" filename:package.json fork:only',
+    '"dataDirsVersion" filename:package.json fork:only',
+  ];
   const found = [];
 
   for (const q of queries) {
