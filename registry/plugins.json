@@ -109,7 +109,7 @@
         "manifestBytes": 9422,
         "latestTag": "v1.5.6",
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2026-12-30T14:23:40.848Z",
+        "verifiedAt": "2026-12-30T14:25:28.369Z",
         "trackingUrl": null
       },
       "lastVerified": {
@@ -119,7 +119,7 @@
         "protocolVersion": 1,
         "areaCount": 11,
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2026-12-30T14:23:40.848Z"
+        "verifiedAt": "2026-12-30T14:25:28.369Z"
       }
     },
     {
@@ -154,7 +154,7 @@
         "manifestBytes": 4353,
         "latestTag": "v0.5.0-alpha.4",
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2026-12-30T14:23:40.848Z",
+        "verifiedAt": "2026-12-30T14:25:28.369Z",
         "trackingUrl": "https://github.com/Fei-Craft/DS-Bot/pull/4332"
       },
       "lastVerified": null
@@ -202,7 +202,7 @@
         "manifestBytes": 2314,
         "latestTag": "v0.11.5",
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2026-12-30T14:23:40.848Z",
+        "verifiedAt": "2026-12-30T14:25:28.369Z",
         "trackingUrl": null
       },
       "lastVerified": {
@@ -212,7 +212,7 @@
         "protocolVersion": 1,
         "areaCount": 1,
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2026-12-30T14:23:40.848Z"
+        "verifiedAt": "2026-12-30T14:25:28.369Z"
       }
     },
     {
@@ -258,7 +258,7 @@
         "manifestBytes": 11331,
         "latestTag": "v1.0.11",
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2026-12-30T14:23:40.848Z",
+        "verifiedAt": "2026-12-30T14:25:28.369Z",
         "trackingUrl": null
       },
       "lastVerified": {
@@ -268,7 +268,7 @@
         "protocolVersion": 1,
         "areaCount": 5,
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2026-12-30T14:23:40.848Z"
+        "verifiedAt": "2026-12-30T14:25:28.369Z"
       }
     },
     {
@@ -314,7 +314,7 @@
         "manifestBytes": 8848,
         "latestTag": "v0.4.15",
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2026-12-30T14:23:40.848Z",
+        "verifiedAt": "2026-12-30T14:25:28.369Z",
         "trackingUrl": null
       },
       "lastVerified": {
@@ -324,7 +324,7 @@
         "protocolVersion": 2,
         "areaCount": 1,
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2026-12-30T14:23:40.848Z"
+        "verifiedAt": "2026-12-30T14:25:28.369Z"
       }
     },
     {
@@ -370,7 +370,7 @@
         "manifestBytes": 15188,
         "latestTag": "windows-v0.1.10",
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2026-12-30T14:23:40.848Z",
+        "verifiedAt": "2026-12-30T14:25:28.369Z",
         "trackingUrl": null
       },
       "lastVerified": {
@@ -380,7 +380,7 @@
         "protocolVersion": 2,
         "areaCount": 1,
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2026-12-30T14:23:40.848Z"
+        "verifiedAt": "2026-12-30T14:25:28.369Z"
       }
     },
     {
@@ -506,7 +506,7 @@
         "manifestBytes": 9807,
         "latestTag": "v0.7.3",
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2026-12-30T14:23:40.848Z",
+        "verifiedAt": "2026-12-30T14:25:28.369Z",
         "trackingUrl": null
       },
       "lastVerified": {
@@ -516,7 +516,7 @@
         "protocolVersion": 2,
         "areaCount": 2,
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2026-12-30T14:23:40.848Z"
+        "verifiedAt": "2026-12-30T14:25:28.369Z"
       }
     }
   ]
