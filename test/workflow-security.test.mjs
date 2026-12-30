@@ -385,15 +385,15 @@ describe('workflow security (registry-sync.yml, full Job A/B/C)', () => {
   const jobBText = jobB ? jobB.lines.join('\n') : '';
   const jobCText = jobC ? jobC.lines.join('\n') : '';
 
-  it('is triggered only by the weekly schedule and workflow_dispatch', () => {
+  it('is triggered only by the daily schedule and workflow_dispatch', () => {
     const onBlock = blocks.get('on');
     assert.ok(onBlock, 'registry-sync.yml must define on');
     const triggers = childBlocks(onBlock.lines, 2);
     assert.deepEqual([...triggers.keys()].sort(), ['schedule', 'workflow_dispatch']);
     assert.match(
       triggers.get('schedule').lines.join('\n'),
-      /^\s+-\s+cron:\s*['"]17 3 \* \* 1['"]\s*$/m,
-      'schedule must be the 17 3 * * 1 UTC cron',
+      /^\s+-\s+cron:\s*['"]0 3 \* \* \*['"]\s*$/m,
+      'schedule must be the 0 3 * * * UTC cron (04:00 Europe/Berlin in winter)',
     );
     const inputs = workflowDispatchInputs(text);
     assert.deepEqual([...inputs.keys()].sort(), ['discover_search', 'dry_run']);
