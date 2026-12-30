@@ -520,7 +520,8 @@ jobs:
             echo "::error::Missing App slug from the token step"
             exit 1
           fi
-          actor="${APP_SLUG}[bot]"
+          actor_bot="${APP_SLUG}[bot]"
+          actor_app="app/${APP_SLUG}"
           prs="$(gh pr list --repo "$repo" --head "$BRANCH" --base main --state open --json number,headRefOid,author,url --jq '.[] | [.number, .headRefOid, .author.login, .url] | @tsv')"
           count="$(printf '%s\n' "$prs" | sed '/^$/d' | wc -l | tr -d ' ')"
           if [ "$count" -gt 1 ]; then
@@ -532,8 +533,8 @@ jobs:
             pr_head="$(printf '%s\n' "$prs" | awk '{print $2}')"
             pr_author="$(printf '%s\n' "$prs" | awk '{print $3}')"
             pr_url="$(printf '%s\n' "$prs" | awk '{print $4}')"
-            if [ "$pr_author" != "$actor" ]; then
-              echo "::error::Open PR #${number} is owned by ${pr_author}, not ${actor}; refusing to update"
+            if [ "$pr_author" != "$actor_bot" ] && [ "$pr_author" != "$actor_app" ]; then
+              echo "::error::Open PR #${number} is owned by ${pr_author}, not ${actor_bot} or ${actor_app}; refusing to update"
               exit 1
             fi
             if [ "$pr_head" != "$HEAD_SHA" ]; then
@@ -547,8 +548,8 @@ jobs:
             number="${pr_url##*/}"
             fields="$(gh pr view "$number" --repo "$repo" --json number,headRefOid,author,url --jq '[.number, .headRefOid, .author.login, .url] | @tsv')"
             IFS=$'\t' read -r number pr_head pr_author pr_url <<< "$fields"
-            if [ "$pr_author" != "$actor" ]; then
-              echo "::error::Created PR #${number} author ${pr_author} does not match expected ${actor}"
+            if [ "$pr_author" != "$actor_bot" ] && [ "$pr_author" != "$actor_app" ]; then
+              echo "::error::Created PR #${number} author ${pr_author} does not match expected ${actor_bot} or ${actor_app}"
               exit 1
             fi
             if [ "$pr_head" != "$HEAD_SHA" ]; then
