@@ -8,7 +8,7 @@ This guide is for maintainers of backup, migration, sync, or audit tools who wan
 
 1. **Static Schema Layer**: Validate each plugin's `package.json` `dsh` object against [`schema/dsh-object.schema.json`](../schema/dsh-object.schema.json) (or validate the `dataDirs` array fragment via [`schema/data-dirs.schema.json`](../schema/data-dirs.schema.json)).
 2. **Offline Semantic Layer**: Enforce rules JSON Schema cannot express — tree-wide `id` uniqueness (explicit & derived), max nesting depth (`5`), `child-excluded-by-parent`, case-insensitive `$DSH_HOME` forbidden claims, per-package caps, and `DataDirDiagnostic` machine codes (see [`SPECIFICATION.md`](../SPECIFICATION.md) §5.11).
-3. **Runtime Safety Layer**: Implement `env` → `resolve` → `path` position resolution (including v3 host-proxied `resolve.fromSetting` namespace isolation and `consistency: "sqlite-wal"` online snapshots/stale sidecar cleanup), forbidden-path refusal, symlink/junction protection, parent-child deduction & scan pruning, non-parent overlap detection, local allowlist enforcement on restore, and cross-machine mismatch refusal (see [`docs/security.md`](./security.md)).
+3. **Runtime Safety Layer**: Implement `env` → `resolve` → `path` position resolution (including v3 host-proxied `resolve.fromSetting` namespace isolation and `consistency: "sqlite-wal"` online snapshots/stale sidecar cleanup), forbidden-path refusal, symlink/junction protection, parent-child deduction & scan pruning, non-parent overlap detection, local allowlist enforcement on restore, and cross-machine mismatch refusal (see the [Security Model](./security.md)).
 
 ## 2. Verifying Conformance in Any Language
 
@@ -28,8 +28,14 @@ Consumers that want offline, deterministic builds should:
 
 ## 4. Reference Consumer Implementation #1
 
-[`dsh-config-manager`](https://github.com/xiajiajun516/dsh-config-manager) is **Reference Consumer Implementation #1** of `dsh.dataDirs` (supporting wire versions `1`, `2`, and `3` as of `v0.18.1`). Its implementation is a reference for consumers, **not** the protocol arbiter: any disagreement is resolved against [`SPECIFICATION.md`](../SPECIFICATION.md) and [`conformance/`](../conformance/README.md) per [`GOVERNANCE.md`](../GOVERNANCE.md).
+[`dsh-config-manager`](https://github.com/xiajiajun516/dsh-config-manager) is **Reference Consumer Implementation #1** of `dsh.dataDirs` (supporting wire versions `1`, `2`, and `3` as of `v0.18.1`).
+Its implementation is a reference for consumers, **not** the protocol arbiter: any disagreement is resolved against [`SPECIFICATION.md`](../SPECIFICATION.md) and [`conformance/`](../conformance/README.md) per [`GOVERNANCE.md`](../GOVERNANCE.md).
 
 ### Note on Reference Consumer Private Extensions
+
 - `dsh-config-manager`'s local `customData` feature allows direct absolute paths in user-authored local rules stored in `custom-data.json`. That extension is **private** to `dsh-config-manager` and is **not** part of the public `dsh.dataDirs` protocol.
 - Archive layouts (`pluginData` / `pluginAssets` sections, `@$/` and `//` bundle prefixes, `manifest.areas[]`), drift ledgers, and snapshot/rollback mechanics are likewise consumer-specific choices; other tools are free to design their own archive formats while preserving root semantics, identity rules, and security invariants.
+
+---
+
+[← Back to Documentation](../README.md)

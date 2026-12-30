@@ -41,7 +41,8 @@ Prior to standalone extraction, the single array schema in `dsh-config-manager` 
 
 - **Deprecated legacy `$id`**: `https://dsh.deepseek.com/schemas/plugin-data-declaration.schema.json`
 
-That URI is retired because `dsh.deepseek.com` is not controlled by this repository. It is replaced by repository-owned, version-stable HTTPS identity URIs (which are logical identifiers, **not** required to serve raw files directly — fetch schemas from Git tags/releases):
+That URI is retired because `dsh.deepseek.com` is not controlled by this repository.
+It is replaced by repository-owned, version-stable HTTPS identity URIs (which are logical identifiers, **not** required to serve raw files directly — fetch schemas from Git tags/releases):
 
 - `https://github.com/xiajiajun516/dsh-data-dirs/schemas/v1/data-dirs.schema.json`
 - `https://github.com/xiajiajun516/dsh-data-dirs/schemas/v1/dsh-object.schema.json`
@@ -54,3 +55,7 @@ Starting after `v1.2.0` (`Protocol impact: none`), the programmatic API (`valida
 - **Strict mode (`strict: true` / `--strict`)**: `ok` is `errors.length === 0 && warnings.length === 0`. Any warning causes `ok: false` (and CLI exit code `1`).
 
 *(In `v1.2.0`, passing `{ strict: true }` to the programmatic API enabled strict-only warning checks such as `declaration.missing-sensitive-exclude` while leaving `ok: true` when `errors` was empty; callers that previously checked `warnings.length === 0` manually remain compatible.)*
+
+---
+
+[← Back to Documentation](../README.md)

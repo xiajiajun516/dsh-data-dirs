@@ -1,6 +1,7 @@
 # Language-Independent Conformance Test Suite
 
-This directory provides a tool- and language-independent conformance test suite for `dsh.dataDirs`. Implementers in **Rust, Go, Python, TypeScript, or any other language** can validate their parser, validator, and runtime safety logic without installing Node.js or depending on `dsh-config-manager`.
+This directory provides a tool- and language-independent conformance test suite for `dsh.dataDirs`.
+Implementers in **Rust, Go, Python, TypeScript, or any other language** can validate their parser, validator, and runtime safety logic without installing Node.js or depending on `dsh-config-manager`.
 
 ## Layers
 

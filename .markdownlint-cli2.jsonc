@@ -1,0 +1,18 @@
+{
+  // Long specification sentences and tables are intentional; line length is not enforced.
+  "config": {
+    "MD013": false,
+    "MD024": { "siblings_only": true },
+    // Templates and fragment files do not need to start with an H1.
+    "MD041": false,
+    // The repository uses compact table separators (|---|); the separator style rule is not enforced.
+    "MD060": false
+  },
+  "globs": [
+    "**/*.md"
+  ],
+  "ignores": [
+    "node_modules/**",
+    "docs/plans/**"
+  ]
+}

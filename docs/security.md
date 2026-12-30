@@ -2,7 +2,8 @@
 
 **English** · [简体中文](./security.zh-CN.md)
 
-> **Passing JSON Schema or offline validation never equals security.** Every consumer that reads, collects, archives, or restores plugin data directories **must** independently enforce all security boundaries below at runtime.
+> **Passing JSON Schema or offline validation never equals security.**
+> Every consumer that reads, collects, archives, or restores plugin data directories **must** independently enforce all security boundaries below at runtime.
 
 ## 1. Four Security Invariants (Normative)
 
@@ -14,9 +15,12 @@
 ## 2. Arbitrary Path Defenses
 
 ### 2.1 Strictly Relative `path` Values
-In wire `v1`, `v2`, and `v3`, `package.json` `path` fields must be safe relative paths (no leading `/`, `\`, drive letters `C:`, UNC paths `\\server\share`, `~`, `.`, `..`, repeated `//`, trailing `/`, control characters/NUL, or reserved `@$` prefix). Direct absolute paths in `package.json` are forbidden in the public protocol.
+
+In wire `v1`, `v2`, and `v3`, `package.json` `path` fields must be safe relative paths (no leading `/`, `\`, drive letters `C:`, UNC paths `\\server\share`, `~`, `.`, `..`, repeated `//`, trailing `/`, control characters/NUL, or reserved `@$` prefix).
+Direct absolute paths in `package.json` are forbidden in the public protocol.
 
 ### 2.2 Forbidden Outside-Home Absolute Directories
+
 When `allowOutsideHome: true` (paired with `id` and `env`/`resolve`) resolves outside the user's home directory, consumers must reject drive roots, the user home directory itself, ancestors of user home, and OS/system directories (first path segment, case-insensitive comparison):
 
 - **Windows**: `windows`, `program files`, `program files (x86)`, `programdata`, `$recycle.bin`, `system volume information`, `users` (including other users' homes), `system32`.
@@ -24,7 +28,8 @@ When `allowOutsideHome: true` (paired with `id` and `env`/`resolve`) resolves ou
 
 *(Note: `system32`, `libx32`, `libexec`, and `users` reflect the verified rules of the reference consumer implementation `dsh-config-manager@v0.18.0`.)*
 
-### 2.3 Forbidden `$DSH_HOME` Claims (Wire v2)
+### 2.3 Forbidden `$DSH_HOME` Claims (Wire v2+)
+
 When a declaration targets `root: "dshHome"` — or targets `$DSH_HOME` through an `osHome` path when `$DSH_HOME` resides inside user home (default `~/.dsh`) — consumers must reject full-segment, case-insensitive matches against host control-plane and noise paths (see [`SPECIFICATION.md`](../SPECIFICATION.md) §5.13):
 
 - Control-plane files: `settings.yaml`, `cordis.patch.yml`, `AGENTS.md`, `.credentials.yaml`.
@@ -53,4 +58,9 @@ Segment boundaries apply: `storages` and `storages/foo` are forbidden; `storages
 
 ## 5. Independent Sensitive-File Filtering
 
-Even when a plugin omits sensitive files from `exclude`, consumers should independently filter known credential/secret shapes (e.g., `.credentials.yaml`, `secrets.*`, `.env*`, private keys, token files). Declarations never bypass a consumer's own secret-redaction policy.
+Even when a plugin omits sensitive files from `exclude`, consumers should independently filter known credential/secret shapes (e.g., `.credentials.yaml`, `secrets.*`, `.env*`, private keys, token files).
+Declarations never bypass a consumer's own secret-redaction policy.
+
+---
+
+[← Back to Documentation](../README.md)
