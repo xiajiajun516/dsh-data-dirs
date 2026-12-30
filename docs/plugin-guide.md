@@ -133,6 +133,8 @@ if (!result.ok) {
 
 ## 5. Submitting Your Plugin to the Ecosystem Registry
 
-Once a release or commit containing a valid declaration is public, open a Pull Request updating [`ecosystem/compatible-plugins.md`](../ecosystem/compatible-plugins.md) following [`CONTRIBUTING.md`](../CONTRIBUTING.md).
+Once a release or commit containing a valid declaration is public, open the [Plugin submission](https://github.com/xiajiajun516/dsh-data-dirs/issues/new?template=plugin-submission.yml) issue form with the repository, manifest path, `dataDirsVersion`, evidence links (merged PR or commit, release tag or npm version, verification date), and the requested confirmations. Keep the declaration and evidence free of secrets, credentials, and personal data; [`CONTRIBUTING.md`](../CONTRIBUTING.md) describes the full contribution rules.
+
+Accepted plugins enter through the registry inputs configured in [`registry/sources.json`](../registry/sources.json) (the upstream `awesome-dsh-plugin` catalog plus seed entries). The `Registry Sync` workflow runs weekly (`17 3 * * 1` UTC) or on manual `workflow_dispatch`, regenerates [`registry/plugins.json`](../registry/plugins.json) and the rendered compatibility lists, pushes the fixed `automation/registry-sync` branch, and the GitHub App `dsh-data-dirs-registry-sync` creates or updates a single pull request. A maintainer then merges that pull request manually after the required `validate` CI check passes — there is no auto-merge and no separate independent approval requirement (required approvals = 0). Do **not** hand-edit `registry/plugins.json`, `ecosystem/compatible-plugins.md`, `ecosystem/compatible-plugins.zh-CN.md`, or the `REGISTRY` blocks in the READMEs.
 
 > Static validation confirms only that your `package.json` declaration follows protocol syntax and static rules. It does **not** certify end-to-end backup, restore, or runtime safety behavior.

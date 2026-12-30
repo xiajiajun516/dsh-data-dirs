@@ -58,6 +58,10 @@ For wire `v2` (`root: "dshHome"`), `v3` (`resolve.fromSetting`, `consistency: "s
 
 ## Compatible Plugins
 
+The list below is rendered from [`registry/plugins.json`](./registry/plugins.json) by the `Registry Sync` workflow. To get a plugin listed, open the [Plugin submission](https://github.com/xiajiajun516/dsh-data-dirs/issues/new?template=plugin-submission.yml) issue form; never hand-edit generated files.
+
+Listing means **static validation only**: it confirms that `package.json` follows the protocol syntax and static rules. It does **not** certify end-to-end backup, restore, or runtime safety.
+
 <!-- REGISTRY:START -->
 > Static validation checks `package.json` syntax and static protocol rules only. It does **not** certify end-to-end backup, restore, or runtime safety testing.
 
@@ -75,6 +79,13 @@ For wire `v2` (`root: "dshHome"`), `v3` (`resolve.fromSetting`, `consistency: "s
 **8** statically verified plugin(s); see full list and evidence in [`ecosystem/compatible-plugins.md`](./ecosystem/compatible-plugins.md).
 <!-- REGISTRY:END -->
 
+### How the Registry Is Maintained
+
+- The `Registry Sync` workflow runs weekly (`17 3 * * 1` UTC) and on manual `workflow_dispatch`. It syncs the upstream catalog configured in [`registry/sources.json`](./registry/sources.json) plus seed entries, re-renders the bilingual compatibility lists, and runs the full test suite.
+- When data changed, it pushes the fixed `automation/registry-sync` branch and the GitHub App `dsh-data-dirs-registry-sync` creates or updates a single pull request. It never auto-merges, force-pushes `main`, or writes to `main` directly.
+- A maintainer merges the pull request **manually** after the required `validate` CI check passes. No separate independent approval is required (required approvals = 0); merging is always a human decision.
+- Do not hand-edit the generated files: [`registry/plugins.json`](./registry/plugins.json), [`ecosystem/compatible-plugins.md`](./ecosystem/compatible-plugins.md), [`ecosystem/compatible-plugins.zh-CN.md`](./ecosystem/compatible-plugins.zh-CN.md), and the `REGISTRY` blocks in [`README.md`](./README.md) / [`README.zh-CN.md`](./README.zh-CN.md).
+
 ## Documentation
 
 | Document | Audience & Purpose |
@@ -85,6 +96,7 @@ For wire `v2` (`root: "dshHome"`), `v3` (`resolve.fromSetting`, `consistency: "s
 | [Security Model](./docs/security.md) | Threat model, forbidden paths, link refusal, and TOCTOU notes |
 | [Compatibility & Versioning](./docs/compatibility.md) | Decoupled versions, unknown-field rules, and strict API contract |
 | [FAQ](./docs/faq.md) | Common questions for plugin authors and tool implementers |
+| [Contributing](./CONTRIBUTING.md) & [Governance](./GOVERNANCE.md) | Community entry, registry automation flow, and maintenance process |
 | [Examples](./examples/README.md) & [Conformance Suite](./conformance/README.md) | Validated `v1`/`v2`/`v3` samples and language-agnostic vectors |
 
 ## Related Projects
@@ -93,8 +105,9 @@ For wire `v2` (`root: "dshHome"`), `v3` (`resolve.fromSetting`, `consistency: "s
 
 ## Contributing & License
 
-- **Adopt & register a plugin**: Validate with `npx dsh-data-dirs validate` and open a PR per [`CONTRIBUTING.md`](./CONTRIBUTING.md).
-- **Contribute vectors or fixes**: Run `npm ci && npm test` locally before submitting a PR.
+- **Adopt & register a plugin**: Validate with `npx dsh-data-dirs validate`, then open the [Plugin submission](https://github.com/xiajiajun516/dsh-data-dirs/issues/new?template=plugin-submission.yml) form; a bot-maintained pull request is created or updated by `Registry Sync` and merged manually by a maintainer after `validate` passes. Do not hand-edit the generated registry files.
+- **Contribute vectors, fixes, or docs**: Run `npm ci && npm test` locally, then open a PR following [`CONTRIBUTING.md`](./CONTRIBUTING.md) and the [PR template](./.github/PULL_REQUEST_TEMPLATE.md).
 - **Propose protocol changes**: Open a GitHub Issue titled `[RFC] <title>` per [`GOVERNANCE.md`](./GOVERNANCE.md).
+- **Merge policy**: Every change lands through a pull request that passes the required `validate` check and is merged manually by a maintainer; nothing auto-merges, and no separate independent approval is required (required approvals = 0).
 
 [MIT](./LICENSE) © 2026 xiajiajun516
