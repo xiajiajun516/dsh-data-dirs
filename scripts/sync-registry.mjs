@@ -815,7 +815,13 @@ export async function syncAwesomeCatalog({
       }
 
       try {
-        const doc = JSON.parse(res.buffer.toString('utf8'));
+        const catalogText = res.buffer.toString('utf8');
+        const duplicateKeys = findDuplicateJsonKeys(catalogText, { maxDepth: MAX_JSON_NESTING_DEPTH });
+        if (duplicateKeys.length > 0) {
+          lastError = 'catalog-duplicate-json-keys';
+          continue;
+        }
+        const doc = JSON.parse(catalogText);
         const list = Array.isArray(doc?.plugins) ? doc.plugins : [];
         const entries = list.map(parseAwesomeCatalogEntry).filter(Boolean);
         return {
