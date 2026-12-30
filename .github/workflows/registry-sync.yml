@@ -66,7 +66,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           # Optional read-only search token; falls back to GITHUB_TOKEN when unset.
           REGISTRY_SYNC_SEARCH_TOKEN: ${{ secrets.REGISTRY_SYNC_SEARCH_TOKEN }}
-          CATALOG_SCAN_LIMIT: "1000"
+          CATALOG_SCAN_LIMIT: "5000"
         run: |
           set -euo pipefail
           args=(--state-file "$RUNNER_TEMP/registry-sync-state.json")

@@ -493,7 +493,7 @@ describe('workflow security (registry-sync.yml, full Job A/B/C)', () => {
       /^\s+DISCOVER_SEARCH:\s*\$\{\{\s*github\.event_name == 'schedule' \|\| inputs\.discover_search\s*\}\}\s*$/m,
       'scheduled runs must enable discovery search while manual dispatch remains opt-in',
     );
-    assert.match(syncText, /^\s+CATALOG_SCAN_LIMIT:\s*['"]1000['"]\s*$/m, 'catalog scan budget must be bounded and explicit');
+    assert.match(syncText, /^\s+CATALOG_SCAN_LIMIT:\s*['"]5000['"]\s*$/m, 'catalog scan budget must be bounded and explicit');
   });
 
   it('validates changed paths against the fixed whitelist and outputs has_changes', () => {
