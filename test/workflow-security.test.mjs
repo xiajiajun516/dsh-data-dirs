@@ -779,7 +779,12 @@ describe('workflow security (registry-sync.yml, Job B/C and full matrix)', () =>
     ].sort();
     assert.deepEqual(subcommands, ['create', 'edit', 'list', 'view']);
     assert.match(jobCText, /steps\.app-token\.outputs\.app-slug/);
-    assert.match(jobCText, /actor="\$\{APP_SLUG\}\[bot\]"/);
+    assert.match(jobCText, /actor_bot="\$\{APP_SLUG\}\[bot\]"/);
+    assert.match(jobCText, /actor_app="app\/\$\{APP_SLUG\}"/);
+    assert.match(
+      jobCText,
+      /\[ "\$pr_author" != "\$actor_bot" \] && \[ "\$pr_author" != "\$actor_app" \]/,
+    );
     assert.match(jobCText, /HEAD_SHA/);
     assert.match(jobCText, /--base main/);
     assert.match(jobCText, /--head "\$BRANCH"|--head \$BRANCH|--head "\$\{BRANCH\}"/);
