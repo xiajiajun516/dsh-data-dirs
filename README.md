@@ -69,12 +69,16 @@ To get a plugin listed, open the [Plugin submission](https://github.com/xiajiaju
 | Plugin | Repository | Protocol | Areas | Status |
 |---|---|---|---:|---|
 | `@ash-qw/dsh-theme-prts` | [`ash-qw/dsh-theme-prts`](https://github.com/ash-qw/dsh-theme-prts) | `v2` | 3 | Static Verified |
+| `dsh-auto-memory` | [`AskTheWay/dsh-auto-memory`](https://github.com/AskTheWay/dsh-auto-memory) | `v2` | 1 | Static Verified |
 | `@dickpy/dsh-imagegen` | [`dickpy/dsh-imagegen`](https://github.com/dickpy/dsh-imagegen) | `v2` | 10 | Static Verified |
 | `dsh-plugin-wallpaper-engine` | [`elysia395/dsh-wallpaper-engine`](https://github.com/elysia395/dsh-wallpaper-engine) | `v1` | 11 | Static Verified |
 | `@escapekarma49/dsh-memory-evolve` | [`EscapeKarma/dsh-memory-evolve`](https://github.com/EscapeKarma/dsh-memory-evolve) | `v3` | 1 | Static Verified |
 | `@mengbot/mem` | [`EternalNight996/memory-eternal`](https://github.com/EternalNight996/memory-eternal) | `v3` | 7 | Static Verified |
+| `dsh-background-by-model` | [`HarmlessFunny/dsh-background-by-model`](https://github.com/HarmlessFunny/dsh-background-by-model) | `v2` | 2 | Static Verified |
 | `@iasiv5/dsh-skins` | [`iasiv5/dsh-skins`](https://github.com/iasiv5/dsh-skins) | `v2` | 2 | Static Verified |
 | `dsh-warp-prism` | [`kamasylvia/dsh-warp-prism`](https://github.com/kamasylvia/dsh-warp-prism) | `v1` | 1 | Static Verified |
+| `dsh-plastic-memory` | [`KKL08/dsh-plastic-memory`](https://github.com/KKL08/dsh-plastic-memory) | `v1` | 1 | Static Verified |
+| `dsh-memory-palace` | [`lovezi0/dsh-memory-palace`](https://github.com/lovezi0/dsh-memory-palace) | `v2` | 1 | Static Verified |
 | `dsh-whale-widget` | [`MeteorNOX/DeepSeek-Balance-Whale-Widget`](https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget) | `v2` | 12 | Static Verified |
 | `dsh-mnemon` | [`omdsh-dev/dsh-mnemon`](https://github.com/omdsh-dev/dsh-mnemon) | `v1` | 5 | Static Verified |
 | `dsh-pet` | [`PC2005-cloud/dsh-pet`](https://github.com/PC2005-cloud/dsh-pet) | `v2` | 1 | Static Verified |
@@ -83,7 +87,7 @@ To get a plugin listed, open the [Plugin submission](https://github.com/xiajiaju
 | `dsh-minecraft-ui` | [`TFboy1/dsh-minecraft-ui`](https://github.com/TFboy1/dsh-minecraft-ui) | `v2` | 1 | Static Verified |
 | `dsh-computer-use-win` | [`Yu-tao-Li/dsh-computer-use-win`](https://github.com/Yu-tao-Li/dsh-computer-use-win) | `v2` | 2 | Static Verified |
 
-**14** statically verified plugin(s); see full list and evidence in [`ecosystem/compatible-plugins.md`](./ecosystem/compatible-plugins.md).
+**18** statically verified plugin(s); see full list and evidence in [`ecosystem/compatible-plugins.md`](./ecosystem/compatible-plugins.md).
 <!-- REGISTRY:END -->
 
 ### How the Registry Is Maintained
