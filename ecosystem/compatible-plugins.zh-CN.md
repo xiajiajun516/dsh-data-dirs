@@ -6,17 +6,21 @@
 
 > **静态校验边界声明**：`verified` 仅代表插件默认分支 `package.json` 通过了 JSON Schema 与第二层静态语义校验，**不代表**已通过真实端到端备份、恢复或运行时安全测试（`endToEndTested: false`）。
 
-## 1. 已通过静态验证（14）
+## 1. 已通过静态验证（18）
 
 | 插件包名 | 仓库 | Manifest 路径 | 协议版本 | 区域数 | 最新 Tag | Commit | 验证日期 |
 |---|---|---|---|---:|---|---|---|
 | `@ash-qw/dsh-theme-prts` | [`ash-qw/dsh-theme-prts`](https://github.com/ash-qw/dsh-theme-prts) | `package.json` | `v2` | 3 | `v5.5.4` | [`1acda108`](https://github.com/ash-qw/dsh-theme-prts/blob/1acda108d169f94bc6abfd97a4b56c3c040c1c82/package.json) | 2026-12-30 |
+| `dsh-auto-memory` | [`AskTheWay/dsh-auto-memory`](https://github.com/AskTheWay/dsh-auto-memory) | `package.json` | `v2` | 1 | `v1.15.0` | [`cf6270d9`](https://github.com/AskTheWay/dsh-auto-memory/blob/cf6270d9c2e14102ea4e8a501392810a6192181c/package.json) | 2026-12-31 |
 | `@dickpy/dsh-imagegen` | [`dickpy/dsh-imagegen`](https://github.com/dickpy/dsh-imagegen) | `package.json` | `v2` | 10 | `v1.27.4` | [`136c9fdd`](https://github.com/dickpy/dsh-imagegen/blob/136c9fdd9219b5e03fd8778778f7eb9cdf522c94/package.json) | 2026-12-29 |
 | `dsh-plugin-wallpaper-engine` | [`elysia395/dsh-wallpaper-engine`](https://github.com/elysia395/dsh-wallpaper-engine) | `package.json` | `v1` | 11 | `v1.5.6` | [`d3a078bb`](https://github.com/elysia395/dsh-wallpaper-engine/blob/d3a078bb7eaf515af42d6e8dc5a47f2e0b0748b4/package.json) | 2026-12-30 |
 | `@escapekarma49/dsh-memory-evolve` | [`EscapeKarma/dsh-memory-evolve`](https://github.com/EscapeKarma/dsh-memory-evolve) | `package.json` | `v3` | 1 | `v26092802` | [`eed50b3a`](https://github.com/EscapeKarma/dsh-memory-evolve/blob/eed50b3a8ac67492a04a149c0bfb6f3442483269/package.json) | 2026-12-30 |
-| `@mengbot/mem` | [`EternalNight996/memory-eternal`](https://github.com/EternalNight996/memory-eternal) | `package.json` | `v3` | 7 | `v0.62.2` | [`4db1a13b`](https://github.com/EternalNight996/memory-eternal/blob/4db1a13b0f092aeaacd2dddfdea4c2202c7e8979/package.json) | 2026-12-30 |
+| `@mengbot/mem` | [`EternalNight996/memory-eternal`](https://github.com/EternalNight996/memory-eternal) | `package.json` | `v3` | 7 | `v0.62.2` | [`9558ab90`](https://github.com/EternalNight996/memory-eternal/blob/9558ab9055958a60bc64ab593ac2ce7c15c389a2/package.json) | 2026-12-31 |
+| `dsh-background-by-model` | [`HarmlessFunny/dsh-background-by-model`](https://github.com/HarmlessFunny/dsh-background-by-model) | `package.json` | `v2` | 2 | `v0.12.8` | [`43d59c4d`](https://github.com/HarmlessFunny/dsh-background-by-model/blob/43d59c4de3dfeca541e723fe12a3853433e8b966/package.json) | 2026-12-31 |
 | `@iasiv5/dsh-skins` | [`iasiv5/dsh-skins`](https://github.com/iasiv5/dsh-skins) | `package.json` | `v2` | 2 | `v1.5.39` | [`acda73dd`](https://github.com/iasiv5/dsh-skins/blob/acda73dd5776628a06def3d57c23e4a173752e99/package.json) | 2026-12-31 |
 | `dsh-warp-prism` | [`kamasylvia/dsh-warp-prism`](https://github.com/kamasylvia/dsh-warp-prism) | `package.json` | `v1` | 1 | `v0.11.5` | [`cfc8b98c`](https://github.com/kamasylvia/dsh-warp-prism/blob/cfc8b98cf90913a49c1847c864c5441f21c82599/package.json) | 2026-12-30 |
+| `dsh-plastic-memory` | [`KKL08/dsh-plastic-memory`](https://github.com/KKL08/dsh-plastic-memory) | `package.json` | `v1` | 1 | `v0.2.4` | [`5f922222`](https://github.com/KKL08/dsh-plastic-memory/blob/5f922222b6e3ba8b684b91dd8ded935a38621872/package.json) | 2026-12-31 |
+| `dsh-memory-palace` | [`lovezi0/dsh-memory-palace`](https://github.com/lovezi0/dsh-memory-palace) | `package.json` | `v2` | 1 | `v1.9.1-alpha.1` | [`72bc442a`](https://github.com/lovezi0/dsh-memory-palace/blob/72bc442aa7dc7b7e60c4d71a8a126164f64a5e56/package.json) | 2026-12-31 |
 | `dsh-whale-widget` | [`MeteorNOX/DeepSeek-Balance-Whale-Widget`](https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget) | `package.json` | `v2` | 12 | `v2.0.0+win` | [`86e995fb`](https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget/blob/86e995fb932393919503f5265fb2b06aa1038003/package.json) | 2026-12-31 |
 | `dsh-mnemon` | [`omdsh-dev/dsh-mnemon`](https://github.com/omdsh-dev/dsh-mnemon) | `package.json` | `v1` | 5 | `v1.0.12` | [`9c8cf15a`](https://github.com/omdsh-dev/dsh-mnemon/blob/9c8cf15a563e2593077f00e34ff0c05e4289ef71/package.json) | 2026-12-31 |
 | `dsh-pet` | [`PC2005-cloud/dsh-pet`](https://github.com/PC2005-cloud/dsh-pet) | `dsh-pet/package.json` | `v2` | 1 | `v0.4.15` | [`a02a498c`](https://github.com/PC2005-cloud/dsh-pet/blob/a02a498ca4384c5f71c5aac7039b62c5222c1b8e/dsh-pet/package.json) | 2026-12-30 |
@@ -29,7 +33,7 @@
 
 | 仓库 | Manifest 路径 | 跟踪链接 | 检查 Commit | 说明 |
 |---|---|---|---|---|
-| [`Fei-Craft/DS-Bot`](https://github.com/Fei-Craft/DS-Bot) | `ds-bot/package.json` | [Tracking](https://github.com/Fei-Craft/DS-Bot/pull/4332) | [`e818174f`](https://github.com/Fei-Craft/DS-Bot/blob/e818174f1d48b06150989ee21239c2ed5bf05e66/ds-bot/package.json) | 默认分支尚未声明 `dsh.dataDirs` |
+| [`Fei-Craft/DS-Bot`](https://github.com/Fei-Craft/DS-Bot) | `ds-bot/package.json` | [Tracking](https://github.com/Fei-Craft/DS-Bot/pull/4332) | [`22a99ffa`](https://github.com/Fei-Craft/DS-Bot/blob/22a99ffa0f06482004e2a65cdf9ca346d528f2c5/ds-bot/package.json) | 默认分支尚未声明 `dsh.dataDirs` |
 
 ## 3. 未通过静态验证（0）
 

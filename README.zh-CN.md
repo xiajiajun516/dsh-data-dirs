@@ -69,12 +69,16 @@ npx dsh-data-dirs validate
 | 插件 | 仓库 | 协议版本 | 区域数 | 状态 |
 |---|---|---|---:|---|
 | `@ash-qw/dsh-theme-prts` | [`ash-qw/dsh-theme-prts`](https://github.com/ash-qw/dsh-theme-prts) | `v2` | 3 | 静态已验证 |
+| `dsh-auto-memory` | [`AskTheWay/dsh-auto-memory`](https://github.com/AskTheWay/dsh-auto-memory) | `v2` | 1 | 静态已验证 |
 | `@dickpy/dsh-imagegen` | [`dickpy/dsh-imagegen`](https://github.com/dickpy/dsh-imagegen) | `v2` | 10 | 静态已验证 |
 | `dsh-plugin-wallpaper-engine` | [`elysia395/dsh-wallpaper-engine`](https://github.com/elysia395/dsh-wallpaper-engine) | `v1` | 11 | 静态已验证 |
 | `@escapekarma49/dsh-memory-evolve` | [`EscapeKarma/dsh-memory-evolve`](https://github.com/EscapeKarma/dsh-memory-evolve) | `v3` | 1 | 静态已验证 |
 | `@mengbot/mem` | [`EternalNight996/memory-eternal`](https://github.com/EternalNight996/memory-eternal) | `v3` | 7 | 静态已验证 |
+| `dsh-background-by-model` | [`HarmlessFunny/dsh-background-by-model`](https://github.com/HarmlessFunny/dsh-background-by-model) | `v2` | 2 | 静态已验证 |
 | `@iasiv5/dsh-skins` | [`iasiv5/dsh-skins`](https://github.com/iasiv5/dsh-skins) | `v2` | 2 | 静态已验证 |
 | `dsh-warp-prism` | [`kamasylvia/dsh-warp-prism`](https://github.com/kamasylvia/dsh-warp-prism) | `v1` | 1 | 静态已验证 |
+| `dsh-plastic-memory` | [`KKL08/dsh-plastic-memory`](https://github.com/KKL08/dsh-plastic-memory) | `v1` | 1 | 静态已验证 |
+| `dsh-memory-palace` | [`lovezi0/dsh-memory-palace`](https://github.com/lovezi0/dsh-memory-palace) | `v2` | 1 | 静态已验证 |
 | `dsh-whale-widget` | [`MeteorNOX/DeepSeek-Balance-Whale-Widget`](https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget) | `v2` | 12 | 静态已验证 |
 | `dsh-mnemon` | [`omdsh-dev/dsh-mnemon`](https://github.com/omdsh-dev/dsh-mnemon) | `v1` | 5 | 静态已验证 |
 | `dsh-pet` | [`PC2005-cloud/dsh-pet`](https://github.com/PC2005-cloud/dsh-pet) | `v2` | 1 | 静态已验证 |
@@ -83,7 +87,7 @@ npx dsh-data-dirs validate
 | `dsh-minecraft-ui` | [`TFboy1/dsh-minecraft-ui`](https://github.com/TFboy1/dsh-minecraft-ui) | `v2` | 1 | 静态已验证 |
 | `dsh-computer-use-win` | [`Yu-tao-Li/dsh-computer-use-win`](https://github.com/Yu-tao-Li/dsh-computer-use-win) | `v2` | 2 | 静态已验证 |
 
-共 **14** 个静态已验证插件；完整名单与验证证据见 [`ecosystem/compatible-plugins.zh-CN.md`](./ecosystem/compatible-plugins.zh-CN.md)。
+共 **18** 个静态已验证插件；完整名单与验证证据见 [`ecosystem/compatible-plugins.zh-CN.md`](./ecosystem/compatible-plugins.zh-CN.md)。
 <!-- REGISTRY:END -->
 
 ### 插件名单如何维护

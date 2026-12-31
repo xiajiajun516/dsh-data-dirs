@@ -76,6 +76,59 @@
       }
     },
     {
+      "id": "asktheway/dsh-auto-memory",
+      "repo": "AskTheWay/dsh-auto-memory",
+      "repoUrl": "https://github.com/AskTheWay/dsh-auto-memory",
+      "packageName": "dsh-auto-memory",
+      "status": "verified",
+      "verificationLevel": "static-only",
+      "endToEndTested": false,
+      "protocolVersion": 2,
+      "declaredDirs": [
+        {
+          "path": "memory",
+          "root": "dshHome",
+          "role": "config",
+          "childCount": 0
+        }
+      ],
+      "areaCount": 1,
+      "strictPassed": false,
+      "warningCount": 0,
+      "strictWarningCount": 1,
+      "errors": [],
+      "staleReason": null,
+      "source": "github-search",
+      "discoveredBy": [
+        "awesome-dsh-plugin",
+        "github-search"
+      ],
+      "upstreamCategory": null,
+      "summary": null,
+      "evidence": {
+        "repo": "AskTheWay/dsh-auto-memory",
+        "defaultBranch": "main",
+        "commitSha": "cf6270d9c2e14102ea4e8a501392810a6192181c",
+        "manifestPath": "package.json",
+        "manifestUrl": "https://github.com/AskTheWay/dsh-auto-memory/blob/cf6270d9c2e14102ea4e8a501392810a6192181c/package.json",
+        "manifestSha256": "408e1cc10b127d2232a5af48e679433d6ee9da7fd0a091e0cde8200781c4b4d6",
+        "manifestBytes": 3893,
+        "latestTag": "v1.15.0",
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-31T15:00:02.309Z",
+        "trackingUrl": null
+      },
+      "lastVerified": {
+        "commitSha": "cf6270d9c2e14102ea4e8a501392810a6192181c",
+        "manifestPath": "package.json",
+        "manifestSha256": "408e1cc10b127d2232a5af48e679433d6ee9da7fd0a091e0cde8200781c4b4d6",
+        "protocolVersion": 2,
+        "areaCount": 1,
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-31T15:00:02.309Z"
+      }
+    },
+    {
       "id": "dickpy/dsh-imagegen",
       "repo": "dickpy/dsh-imagegen",
       "repoUrl": "https://github.com/dickpy/dsh-imagegen",
@@ -311,24 +364,24 @@
       "evidence": {
         "repo": "EternalNight996/memory-eternal",
         "defaultBranch": "main",
-        "commitSha": "4db1a13b0f092aeaacd2dddfdea4c2202c7e8979",
+        "commitSha": "9558ab9055958a60bc64ab593ac2ce7c15c389a2",
         "manifestPath": "package.json",
-        "manifestUrl": "https://github.com/EternalNight996/memory-eternal/blob/4db1a13b0f092aeaacd2dddfdea4c2202c7e8979/package.json",
-        "manifestSha256": "22a81eb4aa261bbdfee24a2979e0905357174cf0f350386970f53a4e59a7b7eb",
-        "manifestBytes": 14685,
+        "manifestUrl": "https://github.com/EternalNight996/memory-eternal/blob/9558ab9055958a60bc64ab593ac2ce7c15c389a2/package.json",
+        "manifestSha256": "0c8a276e4941fe917ab234c1ab3c77d53b622c18fe1ab71fdfbd032e8f14cb27",
+        "manifestBytes": 14728,
         "latestTag": "v0.62.2",
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2026-12-30T15:47:46.725Z",
+        "verifiedAt": "2026-12-31T15:00:02.309Z",
         "trackingUrl": null
       },
       "lastVerified": {
-        "commitSha": "4db1a13b0f092aeaacd2dddfdea4c2202c7e8979",
+        "commitSha": "9558ab9055958a60bc64ab593ac2ce7c15c389a2",
         "manifestPath": "package.json",
-        "manifestSha256": "22a81eb4aa261bbdfee24a2979e0905357174cf0f350386970f53a4e59a7b7eb",
+        "manifestSha256": "0c8a276e4941fe917ab234c1ab3c77d53b622c18fe1ab71fdfbd032e8f14cb27",
         "protocolVersion": 3,
         "areaCount": 7,
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2026-12-30T15:47:46.725Z"
+        "verifiedAt": "2026-12-31T15:00:02.309Z"
       }
     },
     {
@@ -356,17 +409,70 @@
       "evidence": {
         "repo": "Fei-Craft/DS-Bot",
         "defaultBranch": "main",
-        "commitSha": "e818174f1d48b06150989ee21239c2ed5bf05e66",
+        "commitSha": "22a99ffa0f06482004e2a65cdf9ca346d528f2c5",
         "manifestPath": "ds-bot/package.json",
-        "manifestUrl": "https://github.com/Fei-Craft/DS-Bot/blob/e818174f1d48b06150989ee21239c2ed5bf05e66/ds-bot/package.json",
-        "manifestSha256": "249b99f2e73f7288073236b0c8a39960518e9de528f4ebbcb9d5dab500e33807",
-        "manifestBytes": 4353,
-        "latestTag": "v0.5.0-alpha.5",
+        "manifestUrl": "https://github.com/Fei-Craft/DS-Bot/blob/22a99ffa0f06482004e2a65cdf9ca346d528f2c5/ds-bot/package.json",
+        "manifestSha256": "bb836ed2b24d6e08e66fb2f17baca4bc2ce188d728655d91f6c7aee3e4e86541",
+        "manifestBytes": 4296,
+        "latestTag": "v0.5.0",
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2026-12-31T09:58:00.573Z",
+        "verifiedAt": "2026-12-31T15:00:02.309Z",
         "trackingUrl": "https://github.com/Fei-Craft/DS-Bot/pull/4332"
       },
       "lastVerified": null
+    },
+    {
+      "id": "harmlessfunny/dsh-background-by-model",
+      "repo": "HarmlessFunny/dsh-background-by-model",
+      "repoUrl": "https://github.com/HarmlessFunny/dsh-background-by-model",
+      "packageName": "dsh-background-by-model",
+      "status": "verified",
+      "verificationLevel": "static-only",
+      "endToEndTested": false,
+      "protocolVersion": 2,
+      "declaredDirs": [
+        {
+          "path": ".dsh-background-by-model-data",
+          "root": "dshHome",
+          "role": "config",
+          "childCount": 1
+        }
+      ],
+      "areaCount": 2,
+      "strictPassed": false,
+      "warningCount": 0,
+      "strictWarningCount": 1,
+      "errors": [],
+      "staleReason": null,
+      "source": "github-search",
+      "discoveredBy": [
+        "awesome-dsh-plugin",
+        "github-search"
+      ],
+      "upstreamCategory": null,
+      "summary": null,
+      "evidence": {
+        "repo": "HarmlessFunny/dsh-background-by-model",
+        "defaultBranch": "main",
+        "commitSha": "43d59c4de3dfeca541e723fe12a3853433e8b966",
+        "manifestPath": "package.json",
+        "manifestUrl": "https://github.com/HarmlessFunny/dsh-background-by-model/blob/43d59c4de3dfeca541e723fe12a3853433e8b966/package.json",
+        "manifestSha256": "b87fab08a049bc5573a4272b320ac046a11d216b9216f9045390b2447ef006a5",
+        "manifestBytes": 6238,
+        "latestTag": "v0.12.8",
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-31T15:00:02.309Z",
+        "trackingUrl": null
+      },
+      "lastVerified": {
+        "commitSha": "43d59c4de3dfeca541e723fe12a3853433e8b966",
+        "manifestPath": "package.json",
+        "manifestSha256": "b87fab08a049bc5573a4272b320ac046a11d216b9216f9045390b2447ef006a5",
+        "protocolVersion": 2,
+        "areaCount": 2,
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-31T15:00:02.309Z"
+      }
     },
     {
       "id": "iasiv5/dsh-skins",
@@ -481,6 +587,114 @@
         "areaCount": 1,
         "validatorVersion": "1.2.0",
         "verifiedAt": "2026-12-30T14:25:28.369Z"
+      }
+    },
+    {
+      "id": "kkl08/dsh-plastic-memory",
+      "repo": "KKL08/dsh-plastic-memory",
+      "repoUrl": "https://github.com/KKL08/dsh-plastic-memory",
+      "packageName": "dsh-plastic-memory",
+      "status": "verified",
+      "verificationLevel": "static-only",
+      "endToEndTested": false,
+      "protocolVersion": 1,
+      "declaredDirs": [
+        {
+          "path": ".lightcone/plastic-memory/memories",
+          "root": "osHome",
+          "role": "config",
+          "childCount": 0
+        }
+      ],
+      "areaCount": 1,
+      "strictPassed": false,
+      "warningCount": 0,
+      "strictWarningCount": 1,
+      "errors": [],
+      "staleReason": null,
+      "source": "github-search",
+      "discoveredBy": [
+        "awesome-dsh-plugin",
+        "github-search"
+      ],
+      "upstreamCategory": null,
+      "summary": null,
+      "evidence": {
+        "repo": "KKL08/dsh-plastic-memory",
+        "defaultBranch": "main",
+        "commitSha": "5f922222b6e3ba8b684b91dd8ded935a38621872",
+        "manifestPath": "package.json",
+        "manifestUrl": "https://github.com/KKL08/dsh-plastic-memory/blob/5f922222b6e3ba8b684b91dd8ded935a38621872/package.json",
+        "manifestSha256": "2c0c9e647f99ef3682035df68a52cc74a55bb98099940db4cf7973490ff65275",
+        "manifestBytes": 4618,
+        "latestTag": "v0.2.4",
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-31T15:00:02.309Z",
+        "trackingUrl": null
+      },
+      "lastVerified": {
+        "commitSha": "5f922222b6e3ba8b684b91dd8ded935a38621872",
+        "manifestPath": "package.json",
+        "manifestSha256": "2c0c9e647f99ef3682035df68a52cc74a55bb98099940db4cf7973490ff65275",
+        "protocolVersion": 1,
+        "areaCount": 1,
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-31T15:00:02.309Z"
+      }
+    },
+    {
+      "id": "lovezi0/dsh-memory-palace",
+      "repo": "lovezi0/dsh-memory-palace",
+      "repoUrl": "https://github.com/lovezi0/dsh-memory-palace",
+      "packageName": "dsh-memory-palace",
+      "status": "verified",
+      "verificationLevel": "static-only",
+      "endToEndTested": false,
+      "protocolVersion": 2,
+      "declaredDirs": [
+        {
+          "path": ".deepseek-harness",
+          "root": "osHome",
+          "role": "config",
+          "childCount": 0
+        }
+      ],
+      "areaCount": 1,
+      "strictPassed": true,
+      "warningCount": 0,
+      "strictWarningCount": 0,
+      "errors": [],
+      "staleReason": null,
+      "source": "awesome-dsh-plugin",
+      "discoveredBy": [
+        "awesome-dsh-plugin"
+      ],
+      "upstreamCategory": "memory",
+      "summary": {
+        "en": "Human-readable Markdown memory for DeepSeek Harness: user-level (~/.deepseek-harness/MEMORY.md) + workspace-level memor…",
+        "zh": "人类可读的 Markdown 记忆插件：用户级（~/.deepseek-harness/MEMORY.md）+ 工作区级双层记忆，每轮自动注入提示词，回合结束自动写日志并按期蒸馏沉淀；可桥接已有 WorkBuddy/CodeBuddy 记…"
+      },
+      "evidence": {
+        "repo": "lovezi0/dsh-memory-palace",
+        "defaultBranch": "main",
+        "commitSha": "72bc442aa7dc7b7e60c4d71a8a126164f64a5e56",
+        "manifestPath": "package.json",
+        "manifestUrl": "https://github.com/lovezi0/dsh-memory-palace/blob/72bc442aa7dc7b7e60c4d71a8a126164f64a5e56/package.json",
+        "manifestSha256": "92dcaec69cfe8e86fcbcc1bfd117aca948bf38353bd2a1786cd26909e8ed989d",
+        "manifestBytes": 2157,
+        "latestTag": "v1.9.1-alpha.1",
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-31T15:00:02.309Z",
+        "trackingUrl": null
+      },
+      "lastVerified": {
+        "commitSha": "72bc442aa7dc7b7e60c4d71a8a126164f64a5e56",
+        "manifestPath": "package.json",
+        "manifestSha256": "92dcaec69cfe8e86fcbcc1bfd117aca948bf38353bd2a1786cd26909e8ed989d",
+        "protocolVersion": 2,
+        "areaCount": 1,
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2026-12-31T15:00:02.309Z"
       }
     },
     {
