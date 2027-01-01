@@ -4,9 +4,9 @@
   "validatorVersion": "1.2.0",
   "upstreamCatalogs": {
     "awesome-dsh-plugin": {
-      "catalogVersion": "2026.1231.44690",
-      "catalogSha": "97e741ab4a32351a5a375c3916db3cf4abd51bd3f13b07f1641190906db05649",
-      "pluginsJsonSha256": "361452424ebc554183f9e4545098dabf5ec1bc71b8aad4c76be27e55b437f9cb"
+      "catalogVersion": "2027.101.44718",
+      "catalogSha": "c33666beb092b8cba8a10fbd02a66ce71abe3d5256a3f7310b78b1c6528225c3",
+      "pluginsJsonSha256": "033a9c8b471d37eddd01cf1597842a08e9a33ad67735ed7d8d1d66e81e4e747b"
     }
   },
   "plugins": [
@@ -414,9 +414,9 @@
         "manifestUrl": "https://github.com/Fei-Craft/DS-Bot/blob/22a99ffa0f06482004e2a65cdf9ca346d528f2c5/ds-bot/package.json",
         "manifestSha256": "bb836ed2b24d6e08e66fb2f17baca4bc2ce188d728655d91f6c7aee3e4e86541",
         "manifestBytes": 4296,
-        "latestTag": "v0.5.0",
+        "latestTag": "v0.5.1-alpha.1",
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2026-12-31T15:00:02.309Z",
+        "verifiedAt": "2027-01-01T10:25:36.435Z",
         "trackingUrl": "https://github.com/Fei-Craft/DS-Bot/pull/4332"
       },
       "lastVerified": null
@@ -1007,24 +1007,24 @@
       "evidence": {
         "repo": "q253595422/dsh-imagegen-video",
         "defaultBranch": "main",
-        "commitSha": "d3bf5c8d121eb4cde04a9f01a47a74cb28399254",
+        "commitSha": "353a953c15c85811b43971e381652a6dc50fd2ed",
         "manifestPath": "package.json",
-        "manifestUrl": "https://github.com/q253595422/dsh-imagegen-video/blob/d3bf5c8d121eb4cde04a9f01a47a74cb28399254/package.json",
-        "manifestSha256": "136bbc599974da17e93e43333937594fe2e7e9d8a43066023ba9e1a83e1206ca",
-        "manifestBytes": 16897,
-        "latestTag": "v1.36.0",
+        "manifestUrl": "https://github.com/q253595422/dsh-imagegen-video/blob/353a953c15c85811b43971e381652a6dc50fd2ed/package.json",
+        "manifestSha256": "c8c154f1cf7147b045017c7defb263dd1f99cc925787b7fb414d04e653ac4a9b",
+        "manifestBytes": 16988,
+        "latestTag": "v1.37.0",
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2027-01-01T01:23:09.742Z",
+        "verifiedAt": "2027-01-01T10:25:36.435Z",
         "trackingUrl": null
       },
       "lastVerified": {
-        "commitSha": "d3bf5c8d121eb4cde04a9f01a47a74cb28399254",
+        "commitSha": "353a953c15c85811b43971e381652a6dc50fd2ed",
         "manifestPath": "package.json",
-        "manifestSha256": "136bbc599974da17e93e43333937594fe2e7e9d8a43066023ba9e1a83e1206ca",
+        "manifestSha256": "c8c154f1cf7147b045017c7defb263dd1f99cc925787b7fb414d04e653ac4a9b",
         "protocolVersion": 3,
         "areaCount": 14,
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2027-01-01T01:23:09.742Z"
+        "verifiedAt": "2027-01-01T10:25:36.435Z"
       }
     },
     {
@@ -1139,24 +1139,24 @@
       "evidence": {
         "repo": "slow-stack/mneme",
         "defaultBranch": "main",
-        "commitSha": "a491fb1ac76e376a773bac9f66c5d898bb5eb6d7",
+        "commitSha": "7237d195983341f1c1d8eccac6a4ef4e1fa8e4e9",
         "manifestPath": "dsh-mneme/package.json",
-        "manifestUrl": "https://github.com/slow-stack/mneme/blob/a491fb1ac76e376a773bac9f66c5d898bb5eb6d7/dsh-mneme/package.json",
-        "manifestSha256": "f7437911b621dd6ed66ca3b009682b373dcd3041fb67ac03abbbeed1b3ef5d39",
+        "manifestUrl": "https://github.com/slow-stack/mneme/blob/7237d195983341f1c1d8eccac6a4ef4e1fa8e4e9/dsh-mneme/package.json",
+        "manifestSha256": "0035ae9ba5201a7ff14110918877366857ee2a32db4d5f64b6d89cc676f6e6d8",
         "manifestBytes": 6350,
         "latestTag": "v0.19.0",
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2026-12-29T19:12:25.951Z",
+        "verifiedAt": "2027-01-01T10:25:36.435Z",
         "trackingUrl": null
       },
       "lastVerified": {
-        "commitSha": "a491fb1ac76e376a773bac9f66c5d898bb5eb6d7",
+        "commitSha": "7237d195983341f1c1d8eccac6a4ef4e1fa8e4e9",
         "manifestPath": "dsh-mneme/package.json",
-        "manifestSha256": "f7437911b621dd6ed66ca3b009682b373dcd3041fb67ac03abbbeed1b3ef5d39",
+        "manifestSha256": "0035ae9ba5201a7ff14110918877366857ee2a32db4d5f64b6d89cc676f6e6d8",
         "protocolVersion": 3,
         "areaCount": 7,
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2026-12-29T19:12:25.951Z"
+        "verifiedAt": "2027-01-01T10:25:36.435Z"
       }
     },
     {
@@ -1255,24 +1255,24 @@
       "evidence": {
         "repo": "Yu-tao-Li/dsh-computer-use-win",
         "defaultBranch": "main",
-        "commitSha": "f41f7daac45cda6f84d60ecf2bf84d74bda621cd",
+        "commitSha": "152e2dc7cc1c32abf5e4eef6307be60154c00cb1",
         "manifestPath": "package.json",
-        "manifestUrl": "https://github.com/Yu-tao-Li/dsh-computer-use-win/blob/f41f7daac45cda6f84d60ecf2bf84d74bda621cd/package.json",
+        "manifestUrl": "https://github.com/Yu-tao-Li/dsh-computer-use-win/blob/152e2dc7cc1c32abf5e4eef6307be60154c00cb1/package.json",
         "manifestSha256": "c3679269dc268031bf62e1f01353de34266ff949d9b9dc636f9b7ebe864e4e05",
         "manifestBytes": 9807,
         "latestTag": "v0.7.4",
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2027-01-01T01:23:09.742Z",
+        "verifiedAt": "2027-01-01T10:25:36.435Z",
         "trackingUrl": null
       },
       "lastVerified": {
-        "commitSha": "f41f7daac45cda6f84d60ecf2bf84d74bda621cd",
+        "commitSha": "152e2dc7cc1c32abf5e4eef6307be60154c00cb1",
         "manifestPath": "package.json",
         "manifestSha256": "c3679269dc268031bf62e1f01353de34266ff949d9b9dc636f9b7ebe864e4e05",
         "protocolVersion": 2,
         "areaCount": 2,
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2027-01-01T01:23:09.742Z"
+        "verifiedAt": "2027-01-01T10:25:36.435Z"
       }
     }
   ]
