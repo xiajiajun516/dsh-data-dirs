@@ -4,9 +4,9 @@
   "validatorVersion": "1.2.0",
   "upstreamCatalogs": {
     "awesome-dsh-plugin": {
-      "catalogVersion": "2026.1231.44187",
-      "catalogSha": "c40b306acb89ea923c72376a75dcae68833292822f3c2b48b5fb25a54a311282",
-      "pluginsJsonSha256": "f493aa7541fdcfe8517cdba983f106a05800d3c5d4e57ad608c8ad0b5df7e59a"
+      "catalogVersion": "2026.1231.44690",
+      "catalogSha": "97e741ab4a32351a5a375c3916db3cf4abd51bd3f13b07f1641190906db05649",
+      "pluginsJsonSha256": "361452424ebc554183f9e4545098dabf5ec1bc71b8aad4c76be27e55b437f9cb"
     }
   },
   "plugins": [
@@ -422,6 +422,50 @@
       "lastVerified": null
     },
     {
+      "id": "gezi-wen/sage-mem",
+      "repo": "gezi-wen/sage-mem",
+      "repoUrl": "https://github.com/gezi-wen/sage-mem",
+      "packageName": null,
+      "status": "rejected",
+      "verificationLevel": "none",
+      "endToEndTested": false,
+      "protocolVersion": null,
+      "declaredDirs": [],
+      "areaCount": 0,
+      "strictPassed": false,
+      "warningCount": 0,
+      "strictWarningCount": 0,
+      "errors": [
+        {
+          "code": "duplicate-json-key",
+          "field": "version",
+          "path": ""
+        }
+      ],
+      "staleReason": null,
+      "source": "github-search",
+      "discoveredBy": [
+        "awesome-dsh-plugin",
+        "github-search"
+      ],
+      "upstreamCategory": null,
+      "summary": null,
+      "evidence": {
+        "repo": "gezi-wen/sage-mem",
+        "defaultBranch": "main",
+        "commitSha": "2e2c405893943af078d238fcf58d0d06af5e149f",
+        "manifestPath": "package.json",
+        "manifestUrl": "https://github.com/gezi-wen/sage-mem/blob/2e2c405893943af078d238fcf58d0d06af5e149f/package.json",
+        "manifestSha256": "ede13905388b16f629efeca0fe9601286691497f432c4c1bfd3d9b12c7093c87",
+        "manifestBytes": 2980,
+        "latestTag": "v3.6.4",
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2027-01-01T01:23:09.742Z",
+        "trackingUrl": null
+      },
+      "lastVerified": null
+    },
+    {
       "id": "harmlessfunny/dsh-background-by-model",
       "repo": "HarmlessFunny/dsh-background-by-model",
       "repoUrl": "https://github.com/HarmlessFunny/dsh-background-by-model",
@@ -622,24 +666,24 @@
       "evidence": {
         "repo": "KKL08/dsh-plastic-memory",
         "defaultBranch": "main",
-        "commitSha": "5f922222b6e3ba8b684b91dd8ded935a38621872",
+        "commitSha": "ae13fa64e78efbff3f52ac81494a983f4a4bc2a2",
         "manifestPath": "package.json",
-        "manifestUrl": "https://github.com/KKL08/dsh-plastic-memory/blob/5f922222b6e3ba8b684b91dd8ded935a38621872/package.json",
-        "manifestSha256": "2c0c9e647f99ef3682035df68a52cc74a55bb98099940db4cf7973490ff65275",
+        "manifestUrl": "https://github.com/KKL08/dsh-plastic-memory/blob/ae13fa64e78efbff3f52ac81494a983f4a4bc2a2/package.json",
+        "manifestSha256": "3107c94984ed9f5b1138e773001f98591195e7c5f920b4af2e58812248fe39c6",
         "manifestBytes": 4618,
-        "latestTag": "v0.2.4",
+        "latestTag": "v0.2.5",
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2026-12-31T15:00:02.309Z",
+        "verifiedAt": "2027-01-01T01:23:09.742Z",
         "trackingUrl": null
       },
       "lastVerified": {
-        "commitSha": "5f922222b6e3ba8b684b91dd8ded935a38621872",
+        "commitSha": "ae13fa64e78efbff3f52ac81494a983f4a4bc2a2",
         "manifestPath": "package.json",
-        "manifestSha256": "2c0c9e647f99ef3682035df68a52cc74a55bb98099940db4cf7973490ff65275",
+        "manifestSha256": "3107c94984ed9f5b1138e773001f98591195e7c5f920b4af2e58812248fe39c6",
         "protocolVersion": 1,
         "areaCount": 1,
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2026-12-31T15:00:02.309Z"
+        "verifiedAt": "2027-01-01T01:23:09.742Z"
       }
     },
     {
@@ -796,24 +840,24 @@
       "evidence": {
         "repo": "MeteorNOX/DeepSeek-Balance-Whale-Widget",
         "defaultBranch": "main",
-        "commitSha": "86e995fb932393919503f5265fb2b06aa1038003",
+        "commitSha": "2a54a6e9a2a64cf082212f8d94bb218ebc385d4b",
         "manifestPath": "package.json",
-        "manifestUrl": "https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget/blob/86e995fb932393919503f5265fb2b06aa1038003/package.json",
-        "manifestSha256": "3db4b1525ba53c6a36a95a6d9693cb0fa821562850673e1047fe3b999db23916",
+        "manifestUrl": "https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget/blob/2a54a6e9a2a64cf082212f8d94bb218ebc385d4b/package.json",
+        "manifestSha256": "4669e8e4870ff39980234173ef70b9cee7dba18b2e57e0564674e97e22df1df7",
         "manifestBytes": 5057,
         "latestTag": "v2.0.0+win",
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2026-12-31T09:58:00.573Z",
+        "verifiedAt": "2027-01-01T01:23:09.742Z",
         "trackingUrl": null
       },
       "lastVerified": {
-        "commitSha": "86e995fb932393919503f5265fb2b06aa1038003",
+        "commitSha": "2a54a6e9a2a64cf082212f8d94bb218ebc385d4b",
         "manifestPath": "package.json",
-        "manifestSha256": "3db4b1525ba53c6a36a95a6d9693cb0fa821562850673e1047fe3b999db23916",
+        "manifestSha256": "4669e8e4870ff39980234173ef70b9cee7dba18b2e57e0564674e97e22df1df7",
         "protocolVersion": 2,
         "areaCount": 12,
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2026-12-31T09:58:00.573Z"
+        "verifiedAt": "2027-01-01T01:23:09.742Z"
       }
     },
     {
@@ -928,6 +972,59 @@
         "areaCount": 1,
         "validatorVersion": "1.2.0",
         "verifiedAt": "2026-12-30T14:25:28.369Z"
+      }
+    },
+    {
+      "id": "q253595422/dsh-imagegen-video",
+      "repo": "q253595422/dsh-imagegen-video",
+      "repoUrl": "https://github.com/q253595422/dsh-imagegen-video",
+      "packageName": "@q253595422/dsh-imagegen-video",
+      "status": "verified",
+      "verificationLevel": "static-only",
+      "endToEndTested": false,
+      "protocolVersion": 3,
+      "declaredDirs": [
+        {
+          "path": "dsh-imagegen",
+          "root": "dshHome",
+          "role": "config",
+          "childCount": 12
+        }
+      ],
+      "areaCount": 14,
+      "strictPassed": false,
+      "warningCount": 0,
+      "strictWarningCount": 1,
+      "errors": [],
+      "staleReason": null,
+      "source": "github-search",
+      "discoveredBy": [
+        "awesome-dsh-plugin",
+        "github-search"
+      ],
+      "upstreamCategory": null,
+      "summary": null,
+      "evidence": {
+        "repo": "q253595422/dsh-imagegen-video",
+        "defaultBranch": "main",
+        "commitSha": "d3bf5c8d121eb4cde04a9f01a47a74cb28399254",
+        "manifestPath": "package.json",
+        "manifestUrl": "https://github.com/q253595422/dsh-imagegen-video/blob/d3bf5c8d121eb4cde04a9f01a47a74cb28399254/package.json",
+        "manifestSha256": "136bbc599974da17e93e43333937594fe2e7e9d8a43066023ba9e1a83e1206ca",
+        "manifestBytes": 16897,
+        "latestTag": "v1.36.0",
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2027-01-01T01:23:09.742Z",
+        "trackingUrl": null
+      },
+      "lastVerified": {
+        "commitSha": "d3bf5c8d121eb4cde04a9f01a47a74cb28399254",
+        "manifestPath": "package.json",
+        "manifestSha256": "136bbc599974da17e93e43333937594fe2e7e9d8a43066023ba9e1a83e1206ca",
+        "protocolVersion": 3,
+        "areaCount": 14,
+        "validatorVersion": "1.2.0",
+        "verifiedAt": "2027-01-01T01:23:09.742Z"
       }
     },
     {
@@ -1158,24 +1255,24 @@
       "evidence": {
         "repo": "Yu-tao-Li/dsh-computer-use-win",
         "defaultBranch": "main",
-        "commitSha": "aef98e5407d24439355b33aecc108039d4da12e7",
+        "commitSha": "f41f7daac45cda6f84d60ecf2bf84d74bda621cd",
         "manifestPath": "package.json",
-        "manifestUrl": "https://github.com/Yu-tao-Li/dsh-computer-use-win/blob/aef98e5407d24439355b33aecc108039d4da12e7/package.json",
+        "manifestUrl": "https://github.com/Yu-tao-Li/dsh-computer-use-win/blob/f41f7daac45cda6f84d60ecf2bf84d74bda621cd/package.json",
         "manifestSha256": "c3679269dc268031bf62e1f01353de34266ff949d9b9dc636f9b7ebe864e4e05",
         "manifestBytes": 9807,
         "latestTag": "v0.7.4",
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2026-12-31T09:58:00.573Z",
+        "verifiedAt": "2027-01-01T01:23:09.742Z",
         "trackingUrl": null
       },
       "lastVerified": {
-        "commitSha": "aef98e5407d24439355b33aecc108039d4da12e7",
+        "commitSha": "f41f7daac45cda6f84d60ecf2bf84d74bda621cd",
         "manifestPath": "package.json",
         "manifestSha256": "c3679269dc268031bf62e1f01353de34266ff949d9b9dc636f9b7ebe864e4e05",
         "protocolVersion": 2,
         "areaCount": 2,
         "validatorVersion": "1.2.0",
-        "verifiedAt": "2026-12-31T09:58:00.573Z"
+        "verifiedAt": "2027-01-01T01:23:09.742Z"
       }
     }
   ]

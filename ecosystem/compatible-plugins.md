@@ -6,7 +6,7 @@ This registry is auto-generated from `registry/plugins.json` and records static 
 
 > **Static Validation Disclaimer**: `verified` means only that the default branch `package.json` passed JSON Schema and Layer 2 static semantic checks. It does **not** certify end-to-end backup, restore, or runtime safety testing (`endToEndTested: false`).
 
-## 1. Verified — Static Only (18)
+## 1. Verified — Static Only (19)
 
 | Package | Repository | Manifest | Protocol | Areas | Latest Tag | Commit | Verified |
 |---|---|---|---|---:|---|---|---|
@@ -19,15 +19,16 @@ This registry is auto-generated from `registry/plugins.json` and records static 
 | `dsh-background-by-model` | [`HarmlessFunny/dsh-background-by-model`](https://github.com/HarmlessFunny/dsh-background-by-model) | `package.json` | `v2` | 2 | `v0.12.8` | [`43d59c4d`](https://github.com/HarmlessFunny/dsh-background-by-model/blob/43d59c4de3dfeca541e723fe12a3853433e8b966/package.json) | 2026-12-31 |
 | `@iasiv5/dsh-skins` | [`iasiv5/dsh-skins`](https://github.com/iasiv5/dsh-skins) | `package.json` | `v2` | 2 | `v1.5.39` | [`acda73dd`](https://github.com/iasiv5/dsh-skins/blob/acda73dd5776628a06def3d57c23e4a173752e99/package.json) | 2026-12-31 |
 | `dsh-warp-prism` | [`kamasylvia/dsh-warp-prism`](https://github.com/kamasylvia/dsh-warp-prism) | `package.json` | `v1` | 1 | `v0.11.5` | [`cfc8b98c`](https://github.com/kamasylvia/dsh-warp-prism/blob/cfc8b98cf90913a49c1847c864c5441f21c82599/package.json) | 2026-12-30 |
-| `dsh-plastic-memory` | [`KKL08/dsh-plastic-memory`](https://github.com/KKL08/dsh-plastic-memory) | `package.json` | `v1` | 1 | `v0.2.4` | [`5f922222`](https://github.com/KKL08/dsh-plastic-memory/blob/5f922222b6e3ba8b684b91dd8ded935a38621872/package.json) | 2026-12-31 |
+| `dsh-plastic-memory` | [`KKL08/dsh-plastic-memory`](https://github.com/KKL08/dsh-plastic-memory) | `package.json` | `v1` | 1 | `v0.2.5` | [`ae13fa64`](https://github.com/KKL08/dsh-plastic-memory/blob/ae13fa64e78efbff3f52ac81494a983f4a4bc2a2/package.json) | 2027-01-01 |
 | `dsh-memory-palace` | [`lovezi0/dsh-memory-palace`](https://github.com/lovezi0/dsh-memory-palace) | `package.json` | `v2` | 1 | `v1.9.1-alpha.1` | [`72bc442a`](https://github.com/lovezi0/dsh-memory-palace/blob/72bc442aa7dc7b7e60c4d71a8a126164f64a5e56/package.json) | 2026-12-31 |
-| `dsh-whale-widget` | [`MeteorNOX/DeepSeek-Balance-Whale-Widget`](https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget) | `package.json` | `v2` | 12 | `v2.0.0+win` | [`86e995fb`](https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget/blob/86e995fb932393919503f5265fb2b06aa1038003/package.json) | 2026-12-31 |
+| `dsh-whale-widget` | [`MeteorNOX/DeepSeek-Balance-Whale-Widget`](https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget) | `package.json` | `v2` | 12 | `v2.0.0+win` | [`2a54a6e9`](https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget/blob/2a54a6e9a2a64cf082212f8d94bb218ebc385d4b/package.json) | 2027-01-01 |
 | `dsh-mnemon` | [`omdsh-dev/dsh-mnemon`](https://github.com/omdsh-dev/dsh-mnemon) | `package.json` | `v1` | 5 | `v1.0.12` | [`9c8cf15a`](https://github.com/omdsh-dev/dsh-mnemon/blob/9c8cf15a563e2593077f00e34ff0c05e4289ef71/package.json) | 2026-12-31 |
 | `dsh-pet` | [`PC2005-cloud/dsh-pet`](https://github.com/PC2005-cloud/dsh-pet) | `dsh-pet/package.json` | `v2` | 1 | `v0.4.15` | [`a02a498c`](https://github.com/PC2005-cloud/dsh-pet/blob/a02a498ca4384c5f71c5aac7039b62c5222c1b8e/dsh-pet/package.json) | 2026-12-30 |
+| `@q253595422/dsh-imagegen-video` | [`q253595422/dsh-imagegen-video`](https://github.com/q253595422/dsh-imagegen-video) | `package.json` | `v3` | 14 | `v1.36.0` | [`d3bf5c8d`](https://github.com/q253595422/dsh-imagegen-video/blob/d3bf5c8d121eb4cde04a9f01a47a74cb28399254/package.json) | 2027-01-01 |
 | `dsh-mobile` | [`saya-ch/dsh-mobile`](https://github.com/saya-ch/dsh-mobile) | `package.json` | `v2` | 1 | `windows-v0.1.10` | [`a4b96acb`](https://github.com/saya-ch/dsh-mobile/blob/a4b96acbb21105888a111ac41dca631b02fd76fe/package.json) | 2026-12-30 |
 | `@modusensus/dsh-mneme` | [`slow-stack/mneme`](https://github.com/slow-stack/mneme) | `dsh-mneme/package.json` | `v3` | 7 | `v0.19.0` | [`a491fb1a`](https://github.com/slow-stack/mneme/blob/a491fb1ac76e376a773bac9f66c5d898bb5eb6d7/dsh-mneme/package.json) | 2026-12-29 |
 | `dsh-minecraft-ui` | [`TFboy1/dsh-minecraft-ui`](https://github.com/TFboy1/dsh-minecraft-ui) | `package.json` | `v2` | 1 | — | [`f77eeea4`](https://github.com/TFboy1/dsh-minecraft-ui/blob/f77eeea43a2de6a91c6b4cfbb8965378e3331a34/package.json) | 2026-12-31 |
-| `dsh-computer-use-win` | [`Yu-tao-Li/dsh-computer-use-win`](https://github.com/Yu-tao-Li/dsh-computer-use-win) | `package.json` | `v2` | 2 | `v0.7.4` | [`aef98e54`](https://github.com/Yu-tao-Li/dsh-computer-use-win/blob/aef98e5407d24439355b33aecc108039d4da12e7/package.json) | 2026-12-31 |
+| `dsh-computer-use-win` | [`Yu-tao-Li/dsh-computer-use-win`](https://github.com/Yu-tao-Li/dsh-computer-use-win) | `package.json` | `v2` | 2 | `v0.7.4` | [`f41f7daa`](https://github.com/Yu-tao-Li/dsh-computer-use-win/blob/f41f7daac45cda6f84d60ecf2bf84d74bda621cd/package.json) | 2027-01-01 |
 
 ## 2. Discovered / Pending Adoption (1)
 
@@ -35,9 +36,11 @@ This registry is auto-generated from `registry/plugins.json` and records static 
 |---|---|---|---|---|
 | [`Fei-Craft/DS-Bot`](https://github.com/Fei-Craft/DS-Bot) | `ds-bot/package.json` | [Tracking](https://github.com/Fei-Craft/DS-Bot/pull/4332) | [`22a99ffa`](https://github.com/Fei-Craft/DS-Bot/blob/22a99ffa0f06482004e2a65cdf9ca346d528f2c5/ds-bot/package.json) | Default branch does not yet declare `dsh.dataDirs` |
 
-## 3. Rejected — Validation Failed (0)
+## 3. Rejected — Validation Failed (1)
 
-*No rejected plugins currently listed.*
+| Repository | Manifest | Error Codes | Last Verified |
+|---|---|---|---|
+| [`gezi-wen/sage-mem`](https://github.com/gezi-wen/sage-mem) | `package.json` | `duplicate-json-key` | — |
 
 ## 4. Stale / Unverifiable (0)
 

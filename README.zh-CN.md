@@ -82,12 +82,13 @@ npx dsh-data-dirs validate
 | `dsh-whale-widget` | [`MeteorNOX/DeepSeek-Balance-Whale-Widget`](https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget) | `v2` | 12 | 静态已验证 |
 | `dsh-mnemon` | [`omdsh-dev/dsh-mnemon`](https://github.com/omdsh-dev/dsh-mnemon) | `v1` | 5 | 静态已验证 |
 | `dsh-pet` | [`PC2005-cloud/dsh-pet`](https://github.com/PC2005-cloud/dsh-pet) | `v2` | 1 | 静态已验证 |
+| `@q253595422/dsh-imagegen-video` | [`q253595422/dsh-imagegen-video`](https://github.com/q253595422/dsh-imagegen-video) | `v3` | 14 | 静态已验证 |
 | `dsh-mobile` | [`saya-ch/dsh-mobile`](https://github.com/saya-ch/dsh-mobile) | `v2` | 1 | 静态已验证 |
 | `@modusensus/dsh-mneme` | [`slow-stack/mneme`](https://github.com/slow-stack/mneme) | `v3` | 7 | 静态已验证 |
 | `dsh-minecraft-ui` | [`TFboy1/dsh-minecraft-ui`](https://github.com/TFboy1/dsh-minecraft-ui) | `v2` | 1 | 静态已验证 |
 | `dsh-computer-use-win` | [`Yu-tao-Li/dsh-computer-use-win`](https://github.com/Yu-tao-Li/dsh-computer-use-win) | `v2` | 2 | 静态已验证 |
 
-共 **18** 个静态已验证插件；完整名单与验证证据见 [`ecosystem/compatible-plugins.zh-CN.md`](./ecosystem/compatible-plugins.zh-CN.md)。
+共 **19** 个静态已验证插件；完整名单与验证证据见 [`ecosystem/compatible-plugins.zh-CN.md`](./ecosystem/compatible-plugins.zh-CN.md)。
 <!-- REGISTRY:END -->
 
 ### 插件名单如何维护
