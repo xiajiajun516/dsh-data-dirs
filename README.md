@@ -74,6 +74,7 @@ To get a plugin listed, open the [Plugin submission](https://github.com/xiajiaju
 | `dsh-plugin-wallpaper-engine` | [`elysia395/dsh-wallpaper-engine`](https://github.com/elysia395/dsh-wallpaper-engine) | `v1` | 11 | Static Verified |
 | `@escapekarma49/dsh-memory-evolve` | [`EscapeKarma/dsh-memory-evolve`](https://github.com/EscapeKarma/dsh-memory-evolve) | `v3` | 1 | Static Verified |
 | `@mengbot/mem` | [`EternalNight996/memory-eternal`](https://github.com/EternalNight996/memory-eternal) | `v3` | 7 | Static Verified |
+| `sage-mem` | [`gezi-wen/sage-mem`](https://github.com/gezi-wen/sage-mem) | `v2` | 2 | Static Verified |
 | `dsh-background-by-model` | [`HarmlessFunny/dsh-background-by-model`](https://github.com/HarmlessFunny/dsh-background-by-model) | `v2` | 2 | Static Verified |
 | `@iasiv5/dsh-skins` | [`iasiv5/dsh-skins`](https://github.com/iasiv5/dsh-skins) | `v2` | 2 | Static Verified |
 | `dsh-warp-prism` | [`kamasylvia/dsh-warp-prism`](https://github.com/kamasylvia/dsh-warp-prism) | `v1` | 1 | Static Verified |
@@ -86,9 +87,11 @@ To get a plugin listed, open the [Plugin submission](https://github.com/xiajiaju
 | `dsh-mobile` | [`saya-ch/dsh-mobile`](https://github.com/saya-ch/dsh-mobile) | `v2` | 1 | Static Verified |
 | `@modusensus/dsh-mneme` | [`slow-stack/mneme`](https://github.com/slow-stack/mneme) | `v3` | 7 | Static Verified |
 | `dsh-minecraft-ui` | [`TFboy1/dsh-minecraft-ui`](https://github.com/TFboy1/dsh-minecraft-ui) | `v2` | 1 | Static Verified |
+| `dsh-any-background` | [`Tkingxiao/dsh-any-background`](https://github.com/Tkingxiao/dsh-any-background) | `v2` | 1 | Static Verified |
 | `dsh-computer-use-win` | [`Yu-tao-Li/dsh-computer-use-win`](https://github.com/Yu-tao-Li/dsh-computer-use-win) | `v2` | 2 | Static Verified |
+| `dsh-zhuoer-theme` | [`zuoyunlai/dsh-zhuoer-theme`](https://github.com/zuoyunlai/dsh-zhuoer-theme) | `v2` | 3 | Static Verified |
 
-**19** statically verified plugin(s); see full list and evidence in [`ecosystem/compatible-plugins.md`](./ecosystem/compatible-plugins.md).
+**22** statically verified plugin(s); see full list and evidence in [`ecosystem/compatible-plugins.md`](./ecosystem/compatible-plugins.md).
 <!-- REGISTRY:END -->
 
 ### How the Registry Is Maintained
